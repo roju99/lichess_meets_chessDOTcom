@@ -467,11 +467,11 @@ ThemeData _makeBackgroundImageTheme({
   );
 }
 
-/// Cards of the "Schach" design: a small radius, and a soft shadow instead of a border.
+/// Cards of the "Schach" design: a small radius, set off from the background by their brighter
+/// color only, without border or shadow outline.
 const _kSchachCardTheme = CardThemeData(
   color: SchachColors.card,
-  elevation: 2,
-  shadowColor: Colors.black,
+  elevation: 0,
   surfaceTintColor: Colors.transparent,
   shape: RoundedRectangleBorder(borderRadius: Styles.cardBorderRadius),
 );
@@ -523,6 +523,8 @@ ListTileThemeData _makeListTileTheme(ColorScheme colorScheme, TextTheme textThem
               .copyWith(inherit: false)
         : null,
     subtitleTextStyle: TextStyle(
+      fontFamily: 'Nunito',
+      fontWeight: FontWeight.w600,
       color: colorScheme.onSurface.withValues(alpha: Styles.subtitleOpacity),
     ),
     contentPadding: isIOS ? const EdgeInsets.symmetric(horizontal: 16) : null,

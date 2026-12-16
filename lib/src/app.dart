@@ -225,8 +225,9 @@ class _AppState() extends ConsumerState<Application> {
       theme: theme.copyWith(
         navigationBarTheme: isIOS
             ? null
-            : NavigationBarTheme.of(context)
-                  .copyWith(height: isShortVerticalScreen(context) ? 60 : null),
+            : theme.navigationBarTheme.copyWith(
+                height: isShortVerticalScreen(context) ? 60 : theme.navigationBarTheme.height,
+              ),
       ),
       // Packages not yet migrated to `material_ui` and `cupertino_ui` (e.g. liquid_glass_widgets,
       // fl_chart) read the Flutter SDK themes and localizations, which the bridges derive from the

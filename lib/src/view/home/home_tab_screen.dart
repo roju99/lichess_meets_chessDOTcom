@@ -45,6 +45,7 @@ import 'package:lichess_mobile/src/view/game/offline_correspondence_games_screen
 import 'package:lichess_mobile/src/view/home/blog_carousel.dart';
 import 'package:lichess_mobile/src/view/home/following_carousel.dart';
 import 'package:lichess_mobile/src/view/home/games_carousel.dart';
+import 'package:lichess_mobile/src/view/home/schach_home_widgets.dart';
 import 'package:lichess_mobile/src/view/message/conversation_screen.dart';
 import 'package:lichess_mobile/src/view/play/new_game_screen.dart';
 import 'package:lichess_mobile/src/view/play/ongoing_games_screen.dart';
@@ -342,54 +343,24 @@ class _HomeScreenState() extends ConsumerState<HomeTabScreen> {
                         data: (data) => data.isNotEmpty,
                         orElse: () => false,
                       ));
+              // The home screen of the "Schach" design: the cards, the ongoing games, the last
+              // games and the ratings.
               widgets = [
-                if (!widget.editModeEnabled) ...[const _HomeCustomizationTip()],
                 if (showOutage) const ServerOutageDisplay(),
-                _EditableWidget(
-                  widget: HomeEditableWidget.perfCards,
-                  shouldShow: authUser != null && hasServerContent,
-                  child: const AccountPerfCards(padding: Styles.bodySectionPadding),
-                ),
-                _EditableWidget(
-                  widget: HomeEditableWidget.friends,
-                  shouldShow: authUser != null && hasServerContent && hasFollowing,
-                  child: FollowingCarousel(followingAsync),
-                ),
-                _EditableWidget(
-                  widget: HomeEditableWidget.quickPairing,
-                  shouldShow: hasServerContent,
-                  child: const Padding(
-                    padding: Styles.bodySectionPadding,
-                    child: QuickGameMatrix(),
-                  ),
-                ),
-                _EditableWidget(
-                  widget: HomeEditableWidget.ongoingGames,
-                  shouldShow: hasOngoingGames,
-                  child: hasServerContent
-                      ? _OngoingGamesCarousel(ongoingGames, maxGamesToShow: 20)
-                      : _OfflineCorrespondenceCarousel(offlineCorresGames, maxGamesToShow: 20),
-                ),
-                _EditableWidget(
-                  widget: HomeEditableWidget.featuredTournaments,
-                  shouldShow: hasServerContent && hasFeaturedTournaments,
-                  child: FeaturedTournamentsWidget(featured: featuredTournaments),
-                ),
-                if (_worker != null && !isKidMode)
-                  _EditableWidget(
-                    widget: HomeEditableWidget.blogCarousel,
-                    shouldShow: hasServerContent,
-                    child: _BlogCarouselWidget(blogPosts, _worker!),
-                  ),
-                _EditableWidget(
-                  widget: HomeEditableWidget.recentGames,
-                  shouldShow: true,
-                  child: RecentGamesWidget(
-                    recentGames: recentGames,
-                    nbOfGames: nbOfGames,
-                    user: null,
-                  ),
-                ),
+                const SizedBox(height: 16),
+                const HomeCardCarousel(),
+                const SizedBox(height: 22),
+                if (hasOngoingGames) ...[
+                  if (hasServerContent)
+                    _OngoingGamesCarousel(ongoingGames, maxGamesToShow: 20)
+                  else
+                    _OfflineCorrespondenceCarousel(offlineCorresGames, maxGamesToShow: 20),
+                  const SizedBox(height: 12),
+                ],
+                YourGamesStrip(recentGames: recentGames),
+                const SizedBox(height: 22),
+                if (authUser != null && hasServerContent) const SchachRatingTiles(),
+                const SizedBox(height: 16),
               ];
             }
 
@@ -430,11 +401,15 @@ class _HomeScreenState() extends ConsumerState<HomeTabScreen> {
                           leadingWidth: 80.0,
                           automaticallyImplyLeading: false,
                         )
-                      : PlatformAppBar(
-                          // A greeting without a name when logged out.
-                          title: _GreetingWidget(authUser?.user, isOnline: isOnline),
-                          centerTitle: false,
-                          actions: const [_ChallengeScreenButton(), AccountMenuButton()],
+                      : const PlatformAppBar(
+                          // The header of the "Schach" design: the streak and the players
+                          // online on the left, the app name in the middle.
+                          leading: SchachStreakAndOnline(),
+                          leadingWidth: 120,
+                          automaticallyImplyLeading: false,
+                          title: SchachAppTitle(),
+                          centerTitle: true,
+                          actions: [_ChallengeScreenButton(), AccountMenuButton()],
                         ),
                   body: widget.editModeEnabled
                       ? content
@@ -671,82 +646,6 @@ class const _EditableWidget({
         : widget.alwaysEnabled || isEnabled
         ? child
         : const SizedBox.shrink();
-  }
-}
-
-class _IsDayTimeNotifier() extends Notifier<bool> {
-  Timer? _timer;
-
-  @override
-  bool build() {
-    _timer?.cancel();
-    _timer = Timer.periodic(const Duration(minutes: 1), (_) {
-      ref.invalidateSelf();
-    });
-
-    ref.onDispose(() {
-      _timer?.cancel();
-    });
-
-    final hour = DateTime.now().hour;
-    return hour >= 6 && hour < 18; // Daytime is between 6 AM and 6 PM
-  }
-}
-
-final _isDayTimeProvider = NotifierProvider.autoDispose<_IsDayTimeNotifier, bool>(
-  _IsDayTimeNotifier.new,
-  name: '_isDayTimeProvider',
-);
-
-/// The greeting of the user, as the app bar title, which opens the profile when logged in.
-/// The greeting of the home app bar, with an "Offline" subtitle while the device is offline.
-class const _GreetingWidget(
-  /// Null when logged out: the greeting has no name.
-  final LightUser? user, {
-  required final bool isOnline,
-}) extends ConsumerWidget {
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isDayTime = ref.watch(_isDayTimeProvider);
-    final user = this.user;
-    final text = user != null
-        ? (isDayTime ? context.l10n.mobileGoodDay : context.l10n.mobileGoodEvening)(user.name)
-        : isDayTime
-        ? context.l10n.mobileGoodDayWithoutName
-        : context.l10n.mobileGoodEveningWithoutName;
-    final greeting = '${isDayTime ? '☀️' : '🌙'} $text';
-
-    void openProfile() {
-      Navigator.of(context).push(ProfileScreen.buildRoute());
-    }
-
-    return InkWell(
-      onTap: user != null ? openProfile : null,
-      borderRadius: const BorderRadius.all(Radius.circular(8.0)),
-      child: Column(
-        mainAxisSize: .min,
-        crossAxisAlignment: .start,
-        children: [
-          Text(
-            greeting,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            // On iOS, smaller than the large title of the other tabs, so that the greeting fits.
-            style: Theme.of(context).platform == TargetPlatform.iOS
-                ? TextTheme.of(context).titleLarge
-                : null,
-          ),
-          if (!isOnline)
-            Text(
-              context.l10n.noNetwork,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextTheme.of(context).bodySmall
-                  ?.copyWith(color: textShade(context, Styles.subtitleOpacity)),
-            ),
-        ],
-      ),
-    );
   }
 }
 
