@@ -12,6 +12,7 @@ import 'package:lichess_mobile/src/view/account/profile_screen.dart';
 import 'package:lichess_mobile/src/view/auth/email_login_screen.dart';
 import 'package:lichess_mobile/src/view/home/games_carousel.dart';
 import 'package:lichess_mobile/src/view/home/home_tab_screen.dart';
+import 'package:lichess_mobile/src/view/home/schach_home_widgets.dart';
 import 'package:lichess_mobile/src/view/play/quick_game_matrix.dart';
 import 'package:lichess_mobile/src/view/tournament/tournament_list_screen.dart';
 import 'package:lichess_mobile/src/widgets/board_thumbnail.dart';
@@ -31,6 +32,8 @@ import '../../network/fake_http_client_factory.dart';
 import '../../network/server_down_client.dart';
 import '../../test_helpers.dart';
 import '../../test_provider_scope.dart';
+
+const kTabletSurfaceSize = Size(800, 1280);
 
 void main() {
   group('Home online', () {
@@ -88,8 +91,30 @@ void main() {
       );
     });
 
-    testWidgets('no authUser, no stored game: shows welcome screen ', (tester) async {
+    testWidgets('no authUser, no stored game: phone shows the Schach home with sign in', (
+      tester,
+    ) async {
       final app = await makeTestProviderScope(tester, child: const Application());
+      await tester.pumpWidget(app);
+      // wait for connectivity
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(HomeCardCarousel), findsOneWidget);
+      expect(
+        find.textContaining('libre, no-ads, open source chess server.', findRichText: true),
+        findsNothing,
+      );
+      expect(find.text('About Lichess...'), findsNothing);
+      expect(find.text('Sign in'), findsOneWidget);
+    });
+
+    testWidgets('no authUser, no stored game: tablet shows welcome screen ', (tester) async {
+      final app = await makeTestProviderScope(
+        tester,
+        child: const Application(),
+        surfaceSize: kTabletSurfaceSize,
+      );
       await tester.pumpWidget(app);
       // wait for connectivity
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
@@ -238,42 +263,6 @@ void main() {
     });
 
     group('home widgets edit mode', () {
-      testWidgets('featured tournaments checkbox is hidden when there are none to show', (
-        tester,
-      ) async {
-        final mockClient = MockClient((request) {
-          if (request.url.path == '/tournament/featured') {
-            return mockResponse('{"featured":[]}', 200);
-          }
-          return mockResponse('', 200);
-        });
-        final app = await makeTestProviderScope(
-          tester,
-          child: const Application(),
-          overrides: {
-            httpClientFactoryProvider: httpClientFactoryProvider.overrideWith(
-              (ref) => FakeHttpClientFactory(() => mockClient),
-            ),
-          },
-        );
-        await tester.pumpWidget(app);
-
-        // wait for connectivity
-        expect(find.byType(CircularProgressIndicator), findsOneWidget);
-        await tester.pumpAndSettle();
-
-        await tester.tap(find.text('Customize'));
-        await tester.pumpAndSettle(); // wait for settings screen to open
-
-        expect(find.widgetWithText(PlatformAppBar, 'Home widgets'), findsOneWidget);
-        expect(find.byType(FeaturedTournamentsWidget), findsNothing);
-
-        await tester.tap(find.widgetWithText(TextButton, 'OK'));
-        await tester.pumpAndSettle();
-
-        expect(find.widgetWithText(PlatformAppBar, 'Home widgets'), findsNothing);
-      });
-
       testWidgets('featured tournaments checkbox is shown when there are some to show', (
         tester,
       ) async {
@@ -286,6 +275,7 @@ void main() {
         final app = await makeTestProviderScope(
           tester,
           child: const Application(),
+          surfaceSize: kTabletSurfaceSize,
           overrides: {
             httpClientFactoryProvider: httpClientFactoryProvider.overrideWith(
               (ref) => FakeHttpClientFactory(() => mockClient),

@@ -193,9 +193,11 @@ class _HomeScreenState() extends ConsumerState<HomeTabScreen> {
 
             final isKidMode = ref.watch(kidModeProvider).value ?? false;
 
-            // Show the welcome screen if not logged in and there are no recent games and no stored games
-            // (i.e. first installation, or the user has never played a game)
+            // Show the welcome screen on tablets if not logged in and there are no recent games and
+            // no stored games (i.e. first installation, or the user has never played a game). Phones
+            // always show the home screen of the "Schach" design.
             final shouldShowWelcomeScreen =
+                isTablet &&
                 authUser == null &&
                 recentGames.maybeWhen(data: (data) => data.isEmpty, orElse: () => false);
 
@@ -360,6 +362,10 @@ class _HomeScreenState() extends ConsumerState<HomeTabScreen> {
                 YourGamesStrip(recentGames: recentGames),
                 const SizedBox(height: 22),
                 if (authUser != null && hasServerContent) const SchachRatingTiles(),
+                if (authUser == null && hasServerContent && !widget.editModeEnabled) ...[
+                  const Center(child: _SignInWidget()),
+                  const SizedBox(height: 16),
+                ],
                 const SizedBox(height: 16),
               ];
             }
