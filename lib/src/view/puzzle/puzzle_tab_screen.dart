@@ -30,9 +30,6 @@ class const PuzzleTabScreen({super.key}) extends ConsumerWidget {
     final progress = ref.watch(schachProgressProvider);
     final isOnline = ref.watch(isDeviceOnlineProvider);
     final now = DateTime.now();
-    final castleStep = progress.castleStep;
-    final firstStep = progress.castle * kStepsPerRank;
-    final beforeMilestone = castleStep <= kMilestoneStep;
     final todaySolved = progress.solvedToday(now);
 
     return PopScope(
@@ -56,28 +53,7 @@ class const PuzzleTabScreen({super.key}) extends ConsumerWidget {
         extendBodyBehindAppBar: false,
         body: Column(
           children: [
-            Expanded(
-              child: MountainPath(
-                theme: MountainTheme.day,
-                stages: [
-                  for (var k = 0; k < kStepsPerRank; k++)
-                    MountainStage(
-                      state: k < castleStep
-                          ? MountainStageState.done
-                          : k == castleStep
-                          ? MountainStageState.current
-                          : MountainStageState.locked,
-                      text: '${firstStep + k + 1}',
-                    ),
-                ],
-                milestone: beforeMilestone ? kMilestoneStep : kMountainStages - 1,
-                ribbon: beforeMilestone
-                    ? ('Etappenziel', '+$kMilestoneBonus Bonuspunkte')
-                    : ('Rang: ${progress.nextRank ?? progress.rank}', '+$kRankBonus Bonuspunkte'),
-                summit: 'Burg ${progress.castle + 1} · ${progress.rank}',
-                next: 'Burg ${progress.castle + 2}',
-              ),
-            ),
+            Expanded(child: _EndlessPath(progress: progress)),
             SchachPanel(
               children: [
                 Row(
@@ -119,16 +95,26 @@ class const PuzzleTabScreen({super.key}) extends ConsumerWidget {
                       ),
                     ),
                     const Spacer(),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 3),
-                      child: Text(
-                        'Tagesziel $todaySolved / ${progress.dailyGoal}',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: SchachColors.textSecondary,
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          'Niveau ${progress.puzzleLevel ?? '–'}',
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: SchachColors.text,
+                          ),
                         ),
-                      ),
+                        Text(
+                          'Tagesziel $todaySolved / ${progress.dailyGoal}',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: SchachColors.textSecondary,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -136,9 +122,8 @@ class const PuzzleTabScreen({super.key}) extends ConsumerWidget {
                 SchachProgressBar(value: todaySolved / progress.dailyGoal),
                 const SizedBox(height: 8),
                 Text(
-                  'Noch ${progress.puzzlesToNextStep} Rätsel bis Stufe '
-                  '${progress.step + 1} · ca. 30 Punkte je Rätsel, Bonus für Tempo, Serie und '
-                  'schwere Rätsel',
+                  'Noch ${progress.pointsToNextStep} Punkte bis Feld ${progress.step + 1} · Niveau = '
+                  'Median deiner letzten $kRecentPuzzles Rätsel',
                   style: const TextStyle(fontSize: 13, color: SchachColors.textSecondary),
                 ),
                 const SizedBox(height: 12),
@@ -177,6 +162,71 @@ class const PuzzleTabScreen({super.key}) extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The mountain path of the puzzles, without an end: one scene per castle, stacked upwards, from
+/// the first castle at the bottom. It opens on the castle of the current step.
+class const _EndlessPath({required final SchachProgress progress}) extends StatefulWidget {
+  @override
+  State<_EndlessPath> createState() => _EndlessPathState();
+}
+
+class _EndlessPathState() extends State<_EndlessPath> {
+  ScrollController? _controller;
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = widget.progress;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final sceneHeight = constraints.maxWidth * kMountainSceneHeight / kMountainSceneWidth;
+        final current = progress.castle;
+        return ListView.builder(
+          reverse: true,
+          // Opens with the current castle at the bottom of the view, its path in sight.
+          controller: _controller ??= ScrollController(initialScrollOffset: current * sceneHeight),
+          itemExtent: sceneHeight,
+          itemBuilder: (context, castle) {
+            final firstStep = castle * kStepsPerRank;
+            final castleStep = castle < current
+                ? kStepsPerRank
+                : castle == current
+                ? progress.castleStep
+                : -1;
+            final beforeMilestone = castle > current || castleStep <= kMilestoneStep;
+            return MountainPath(
+              theme: MountainTheme.day,
+              stages: [
+                for (var k = 0; k < kStepsPerRank; k++)
+                  MountainStage(
+                    state: k < castleStep
+                        ? MountainStageState.done
+                        : k == castleStep
+                        ? MountainStageState.current
+                        : MountainStageState.locked,
+                    text: '${firstStep + k + 1}',
+                  ),
+              ],
+              milestone: beforeMilestone ? kMilestoneStep : kMountainStages - 1,
+              ribbon: castle < current
+                  ? ('Rang: ${schachRank(castle + 1)}', 'erreicht')
+                  : beforeMilestone
+                  ? ('Etappenziel', '+$kMilestoneBonus Bonuspunkte')
+                  : ('Rang: ${schachRank(castle + 1)}', '+$kRankBonus Bonuspunkte'),
+              summit: 'Burg ${castle + 1} · ${schachRank(castle + 1)}',
+              next: 'Burg ${castle + 2}',
+            );
+          },
+        );
+      },
     );
   }
 }

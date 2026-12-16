@@ -474,7 +474,9 @@ class const _MountainPainter({
       }
       final stage = index.isEven && index ~/ 2 < kMountainStages ? index ~/ 2 : null;
       if (stage == null) {
-        final passed = current < 0 || index < _stageCell(current);
+        final passed = current < 0
+            ? stages.every((s) => s.state == MountainStageState.done)
+            : index < _stageCell(current);
         final colors = passed
             ? (light ? theme.pathLight : theme.pathDark)
             : (light ? theme.lockLight : theme.lockDark);

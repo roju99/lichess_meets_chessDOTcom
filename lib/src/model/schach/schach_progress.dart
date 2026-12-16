@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:lichess_mobile/src/model/settings/preferences_storage.dart';
@@ -8,8 +6,12 @@ import 'package:lichess_mobile/src/model/user/user.dart';
 part 'schach_progress.freezed.dart';
 part 'schach_progress.g.dart';
 
-/// Number of solved puzzles that make one step of the mountain path.
-const kPuzzlesPerStep = 5;
+/// Number of recent puzzles whose median rating is the level shown on the Puzzles tab.
+const kRecentPuzzles = 20;
+
+/// Points that make one step (field) of the mountain path: about 6 solved puzzles, fewer with the
+/// bonuses for tempo, series and hard puzzles.
+const kPointsPerStep = 200;
 
 /// Number of steps on the way to one castle of the mountain path. Reaching the castle gives the
 /// next rank.
@@ -112,19 +114,27 @@ class SchachProgressNotifier()
       solveTime: solveTime,
       successRun: current.successRun,
     );
+    final recentRatings = [
+      ...current.recentRatings,
+      puzzleRating,
+    ].reversed.take(kRecentPuzzles).toList().reversed.toList();
     if (!win) {
-      await save(current.copyWith(successRun: 0));
+      await save(current.copyWith(successRun: 0, recentRatings: recentRatings));
       return points;
     }
     final yesterday = schachDay((now ?? DateTime.now()).subtract(const Duration(days: 1)));
     final solved = current.solved + 1;
-    // A step is completed with every kPuzzlesPerStep-th puzzle.
-    final completedStep = solved % kPuzzlesPerStep == 0 ? solved ~/ kPuzzlesPerStep - 1 : null;
-    final milestone = switch (completedStep) {
-      final s? when s % kStepsPerRank == kStepsPerRank - 1 => kRankBonus,
-      final s? when s % kStepsPerRank == kMilestoneStep => kMilestoneBonus,
-      _ => 0,
-    };
+    // A milestone or a castle reached with the points of this puzzle gives its bonus.
+    final stepBefore = stepOfPoints(current.points);
+    final stepAfter = stepOfPoints(current.points + points.total);
+    var milestone = 0;
+    for (var completed = stepBefore - 1; completed < stepAfter - 1; completed++) {
+      if (completed % kStepsPerRank == kStepsPerRank - 1) {
+        milestone += kRankBonus;
+      } else if (completed % kStepsPerRank == kMilestoneStep) {
+        milestone += kMilestoneBonus;
+      }
+    }
     final total = points.total + milestone;
     final streak = current.lastSolvedDay == today
         ? current.streakDays
@@ -140,6 +150,7 @@ class SchachProgressNotifier()
         streakDays: streak,
         lastSolvedDay: today,
         lastPoints: total,
+        recentRatings: recentRatings,
       ),
     );
     return (total: total, base: points.base, bonus: points.bonus, milestone: milestone);
@@ -147,6 +158,15 @@ class SchachProgressNotifier()
 
   Future<void> setDailyGoal(int goal) => save(state.copyWith(dailyGoal: goal));
 }
+
+/// The step of the mountain path (from 1) reached with [points].
+int stepOfPoints(int points) => points ~/ kPointsPerStep + 1;
+
+/// The rank of a castle (from 0). The path has no end: after the last rank, the grandmasters are
+/// numbered.
+String schachRank(int castle) => castle < kSchachRanks.length
+    ? kSchachRanks[castle]
+    : '${kSchachRanks.last} ${castle - kSchachRanks.length + 2}';
 
 /// A day as stored in [SchachProgress], in the local time zone: `2026-12-16`.
 String schachDay(DateTime time) =>
@@ -156,10 +176,10 @@ String schachDay(DateTime time) =>
 @Freezed(fromJson: true, toJson: true)
 sealed class const SchachProgress._() with _$SchachProgress implements Serializable {
   const factory({
-    /// The puzzle points won in total.
+    /// The puzzle points won in total, which set the step on the mountain path.
     @Default(0) int points,
 
-    /// The number of puzzles solved in total, which sets the step on the mountain path.
+    /// The number of puzzles solved in total.
     @Default(0) int solved,
 
     /// The number of puzzles solved on [day].
@@ -182,6 +202,9 @@ sealed class const SchachProgress._() with _$SchachProgress implements Serializa
 
     /// The points of the last solved puzzle.
     @Default(0) int lastPoints,
+
+    /// The ratings of the last [kRecentPuzzles] puzzles played, solved or not.
+    @Default(<int>[]) List<int> recentRatings,
   }) = _SchachProgress;
 
   static const empty = SchachProgress();
@@ -202,10 +225,19 @@ sealed class const SchachProgress._() with _$SchachProgress implements Serializa
   int solvedToday(DateTime now) => day == schachDay(now) ? todaySolved : 0;
 
   /// The current step on the mountain path, from 1.
-  int get step => solved ~/ kPuzzlesPerStep + 1;
+  int get step => stepOfPoints(points);
 
-  /// The number of puzzles still to solve to reach the next step.
-  int get puzzlesToNextStep => kPuzzlesPerStep - solved % kPuzzlesPerStep;
+  /// The points still to win to reach the next step.
+  int get pointsToNextStep => kPointsPerStep - points % kPointsPerStep;
+
+  /// The median rating of the recent puzzles: the level of the puzzles Lichess gives to the
+  /// player, which rises with correct solutions and falls with failures. Null before any puzzle.
+  int? get puzzleLevel {
+    if (recentRatings.isEmpty) return null;
+    final sorted = [...recentRatings]..sort();
+    final mid = sorted.length ~/ 2;
+    return sorted.length.isOdd ? sorted[mid] : ((sorted[mid - 1] + sorted[mid]) / 2).round();
+  }
 
   /// The castle way of the current step, from 0.
   int get castle => (step - 1) ~/ kStepsPerRank;
@@ -214,11 +246,8 @@ sealed class const SchachProgress._() with _$SchachProgress implements Serializa
   int get castleStep => (step - 1) % kStepsPerRank;
 
   /// The current rank, one per castle reached.
-  String get rank => kSchachRanks[math.min(castle, kSchachRanks.length - 1)];
+  String get rank => schachRank(castle);
 
-  /// The next rank, given when the castle is reached, or null at the last one.
-  String? get nextRank {
-    final next = castle + 1;
-    return next < kSchachRanks.length ? kSchachRanks[next] : null;
-  }
+  /// The next rank, given when the castle is reached.
+  String get nextRank => schachRank(castle + 1);
 }

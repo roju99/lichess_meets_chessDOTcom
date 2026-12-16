@@ -44,11 +44,18 @@ void main() {
       expect(start.rank, 'Bauer');
       expect(start.nextRank, 'Knappe');
 
-      const later = SchachProgress(solved: kPuzzlesPerStep * kStepsPerRank + 7);
+      const later = SchachProgress(points: kPointsPerStep * kStepsPerRank + 250);
       expect(later.castle, 1);
       expect(later.castleStep, 1);
-      expect(later.puzzlesToNextStep, 3);
+      expect(later.pointsToNextStep, 150);
       expect(later.rank, 'Knappe');
+      expect(schachRank(kSchachRanks.length), '${kSchachRanks.last} 2');
+    });
+
+    test('the level is the median of the recent puzzles', () {
+      expect(SchachProgress.empty.puzzleLevel, isNull);
+      expect(const SchachProgress(recentRatings: [1200, 1600, 1400]).puzzleLevel, 1400);
+      expect(const SchachProgress(recentRatings: [1200, 1600]).puzzleLevel, 1400);
     });
 
     test('the streak of days is lost after a day without a puzzle', () {
