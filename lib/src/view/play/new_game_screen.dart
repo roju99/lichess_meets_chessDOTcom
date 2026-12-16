@@ -5,6 +5,8 @@ import 'package:lichess_mobile/src/model/common/chess.dart';
 import 'package:lichess_mobile/src/model/common/perf.dart';
 import 'package:lichess_mobile/src/model/common/time_increment.dart';
 import 'package:lichess_mobile/src/model/lobby/game_seek.dart';
+import 'package:lichess_mobile/src/model/schach/web_account.dart';
+import 'package:lichess_mobile/src/model/user/user_repository_providers.dart';
 import 'package:lichess_mobile/src/network/connectivity.dart';
 import 'package:lichess_mobile/src/styles/schach_colors.dart';
 import 'package:lichess_mobile/src/tab_navigation.dart';
@@ -17,6 +19,7 @@ import 'package:lichess_mobile/src/view/over_the_board/over_the_board_screen.dar
 import 'package:lichess_mobile/src/view/play/correspondence_challenges_screen.dart';
 import 'package:lichess_mobile/src/view/play/create_challenge_bottom_sheet.dart';
 import 'package:lichess_mobile/src/view/play/playban.dart';
+import 'package:lichess_mobile/src/view/web/lichess_web_screen.dart';
 import 'package:lichess_mobile/src/widgets/adaptive_bottom_sheet.dart';
 import 'package:lichess_mobile/src/widgets/platform.dart';
 import 'package:lichess_mobile/src/widgets/schach_button.dart';
@@ -53,9 +56,13 @@ class _NewGameScreenState() extends ConsumerState<NewGameScreen> {
   Widget build(BuildContext context) {
     final account = ref.watch(accountProvider).value;
     final authUser = ref.watch(authControllerProvider);
+    // Signed in on the lichess.org web pages: games with the account are played there.
+    final webUser = authUser == null ? ref.watch(webAccountProvider) : null;
+    final webPerfs = webUser != null ? ref.watch(userProvider(webUser.id)).value?.perfs : null;
     final isOnline = ref.watch(lichessConnectionStatusProvider) == LichessConnectionStatus.online;
     final speed = _selected.speed;
-    final rating = account?.perfs[Perf.fromVariantAndSpeed(Variant.standard, speed)]?.rating;
+    final perf = Perf.fromVariantAndSpeed(Variant.standard, speed);
+    final rating = account?.perfs[perf]?.rating ?? webPerfs?[perf]?.rating;
     final minutes = _selected.time ~/ 60;
     final textTheme = TextTheme.of(context);
 
@@ -86,9 +93,10 @@ class _NewGameScreenState() extends ConsumerState<NewGameScreen> {
                           style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
                         ),
                         Text(
-                          authUser == null
+                          authUser == null && webUser == null
                               ? 'Ohne Anmeldung · ungewertet'
-                              : 'Deine Wertung ${rating ?? '?'} · gewertet',
+                              : '${webUser != null ? '${webUser.name} · ' : ''}'
+                                    'Deine Wertung ${rating ?? '?'} · gewertet',
                           style: textTheme.bodyMedium?.copyWith(color: SchachColors.textSecondary),
                         ),
                       ],
@@ -98,6 +106,17 @@ class _NewGameScreenState() extends ConsumerState<NewGameScreen> {
               ),
             ),
           ),
+          if (authUser == null && webUser == null)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                icon: const Icon(Symbols.login_rounded),
+                label: const Text('Anmelden für gewertete Partien'),
+                onPressed: isOnline
+                    ? () => Navigator.of(context).pushHidingTabBar(LichessWebScreen.signInRoute())
+                    : null,
+              ),
+            ),
           const SizedBox(height: 20),
           Text('Bedenkzeit', style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
@@ -133,9 +152,13 @@ class _NewGameScreenState() extends ConsumerState<NewGameScreen> {
             label: 'Partie starten',
             onPressed: isOnline && account?.playban == null
                 ? () => Navigator.of(context).pushHidingTabBar(
-                    GameScreen.buildRoute(
-                      source: LobbySource(GameSeek.fastPairing(_selected, authUser)),
-                    ),
+                    webUser != null
+                        ? LichessWebScreen.poolRoute(
+                            '${_selected.time ~/ 60}+${_selected.increment}',
+                          )
+                        : GameScreen.buildRoute(
+                            source: LobbySource(GameSeek.fastPairing(_selected, authUser)),
+                          ),
                   )
                 : null,
           ),
@@ -155,12 +178,21 @@ class _NewGameScreenState() extends ConsumerState<NewGameScreen> {
                   subtitle: const Text('Herausforderung senden'),
                   trailing: const Icon(Symbols.chevron_right_rounded),
                   enabled: isOnline,
-                  onTap: () => showAdaptiveBottomSheet<void>(
-                    context: context,
-                    isScrollControlled: true,
-                    useRootNavigator: true,
-                    builder: (_) => CreateChallengeBottomSheet(navigator: Navigator.of(context)),
-                  ),
+                  onTap: () => webUser != null
+                      ? Navigator.of(context).pushHidingTabBar(
+                          LichessWebScreen.buildRoute(
+                            title: 'Gegen einen Freund',
+                            path: '/',
+                            fragment: 'friend',
+                          ),
+                        )
+                      : showAdaptiveBottomSheet<void>(
+                          context: context,
+                          isScrollControlled: true,
+                          useRootNavigator: true,
+                          builder: (_) =>
+                              CreateChallengeBottomSheet(navigator: Navigator.of(context)),
+                        ),
                 ),
                 ListTile(
                   leading: const Icon(Symbols.memory_rounded, color: SchachColors.green),

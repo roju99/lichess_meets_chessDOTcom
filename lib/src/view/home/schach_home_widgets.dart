@@ -8,6 +8,8 @@ import 'package:lichess_mobile/src/model/lobby/lobby_numbers.dart';
 import 'package:lichess_mobile/src/model/puzzle/puzzle_angle.dart';
 import 'package:lichess_mobile/src/model/puzzle/puzzle_theme.dart';
 import 'package:lichess_mobile/src/model/schach/schach_progress.dart';
+import 'package:lichess_mobile/src/model/schach/web_account.dart';
+import 'package:lichess_mobile/src/model/user/user_repository_providers.dart';
 import 'package:lichess_mobile/src/network/connectivity.dart';
 import 'package:lichess_mobile/src/styles/icon_extensions.dart';
 import 'package:lichess_mobile/src/styles/schach_colors.dart';
@@ -497,13 +499,18 @@ class const SchachRatingTiles() extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final account = ref.watch(accountProvider).value;
-    if (account == null) return const SizedBox.shrink();
+    // Without an API sign-in, the public ratings of the account signed in on the web pages.
+    final webUser = account == null ? ref.watch(webAccountProvider) : null;
+    final perfs =
+        account?.perfs ??
+        (webUser != null ? ref.watch(userProvider(webUser.id)).value?.perfs : null);
+    if (perfs == null) return const SizedBox.shrink();
     final tiles = [
       (Perf.rapid, const Color(0xFF6FBF4A)),
       (Perf.blitz, const Color(0xFFF5C032)),
       (Perf.correspondence, const Color(0xFF5FA8D3)),
       (Perf.puzzle, const Color(0xFFF0843C)),
-    ].where((t) => account.perfs[t.$1] != null).toList();
+    ].where((t) => perfs[t.$1] != null).toList();
     if (tiles.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -525,7 +532,7 @@ class const SchachRatingTiles() extends ConsumerWidget {
                           Icon(perf.icon, size: 28, color: color),
                           const SizedBox(height: 4),
                           Text(
-                            '${account.perfs[perf]!.rating}',
+                            '${perfs[perf]!.rating}',
                             style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 22),
                           ),
                           Text(

@@ -1,0 +1,73 @@
+/* Schach design over lichess.org, injected by the app's web view. Only colors, shapes and hidden
+   site menus: the app shows its own navigation. */
+html, body, html.light, html.dark, html.transp, body.light, body.dark, body.transp {
+  --c-bg: #34312c !important;
+  --c-bg-box: #34312c !important;
+  --c-bg-high: #3a3732 !important;
+  --c-bg-low: #2c2a26 !important;
+  --c-bg-mid: #302d29 !important;
+  --c-bg-page: #262421 !important;
+  --c-bg-popup: #3a3732 !important;
+  --c-bg-zebra: #2f2c28 !important;
+  --c-bg-zebra2: #34312c !important;
+  --c-bg-input: #2c2a26 !important;
+  --c-bg-opaque: #262421 !important;
+  --c-bg-header-dropdown: #3a3732 !important;
+  --c-bg-variation: #2f2c28 !important;
+  --c-page-input: #2c2a26 !important;
+  --c-body-gradient: #262421 !important;
+  --c-page-mask: #0009 !important;
+  --c-font: #f2f0ea !important;
+  --c-font-dim: #b9b5ae !important;
+  --c-font-dimmer: #8f8b84 !important;
+  --c-font-clear: #f7f6f2 !important;
+  --c-font-clearer: #ffffff !important;
+  --c-font-page: #f2f0ea !important;
+  --c-font-shadow: #0006 !important;
+  --c-shade: #4a4640 !important;
+  --c-border: #4a464066 !important;
+  --c-border-page: #3a3732 !important;
+  --c-border-light: #4a4640 !important;
+  --c-dimmer: #000 !important;
+  --c-clearer: #fff !important;
+  --c-metal-top: #3a3732 !important;
+  --c-metal-bottom: #34312c !important;
+  --c-metal-top-hover: #45413b !important;
+  --c-metal-bottom-hover: #3f3b36 !important;
+  --c-primary: #6fae3e !important;
+  --c-secondary: #5e9a35 !important;
+  --c-good: #6fae3e !important;
+  --c-link: #8cc456 !important;
+  --c-accent: #f0a64a !important;
+  --c-brag: #f0a64a !important;
+  --c-dasher: #5e9a35 !important;
+  color-scheme: dark;
+}
+html, body { background: #262421 !important; font-family: 'Nunito', 'Noto Sans', system-ui, sans-serif; }
+body::before { display: none !important; }
+/* The app has its own navigation: no site header, footer or mobile menu. */
+#top, header#top, .site-title, #reconnecting, footer, .lobby__about, .lobby__support,
+.lobby__feed, .lobby__blog, .lobby__tv, .lobby__puzzle, .lobby__leaderboard,
+.lobby__winners, .lobby__tournaments, .lobby__simuls, .lobby__forum, .lobby__streams,
+.lobby__spotlights, .lobby__side, .lobby__timeline, .lobby__forum, .lobby__box.lobby__forum,
+.lobby__nope, .lobby__counters, #announce, .ad, .donate { display: none !important; }
+#main-wrap { --site-header-height: 0px !important; margin-top: 0 !important; padding-top: 8px !important; }
+/* Cards with a soft shadow instead of borders, small radii. */
+.box, .lobby__app, .lobby__table, .round__app .rclock, .rmoves, .round__underboard, .crosstable,
+.round__app__table, .mchat, .lobby__app .tabs-horiz, .lobby__app__content {
+  border: none !important; border-radius: 6px !important;
+  box-shadow: 0 2px 6px #0000004d !important;
+}
+/* Green buttons with the 3D edge of the app. */
+.button:not(.button-empty):not(.button-metal):not(.button-red):not(.button-link),
+.lobby__start button, .lobby__app .lpools > div, .follow-up .button.fbt.strong {
+  background: #5e9a35 !important; color: #fff !important; border: none !important;
+  border-radius: 6px !important; box-shadow: 0 4px 0 #3f6d20 !important;
+  font-weight: 700 !important; text-shadow: 0 1px 1px #0005;
+}
+.lobby__app .lpools > div { background: #34312c !important; box-shadow: 0 3px 0 #211f1c !important; }
+.lobby__app .lpools > div:hover, .lobby__app .lpools > div.active { background: #5e9a35 !important; }
+.lobby__app .lpools > div .perf { color: #b9b5ae !important; }
+.tabs-horiz span.active, .tabs-horiz .active { border-bottom-color: #5e9a35 !important; color: #f2f0ea !important; }
+.lobby__app, .lobby__app__content, .lobby__app .lpools, .lobby { background: #262421 !important; background-image: none !important; }
+.lobby__app::before, .lobby__app__content::before, .lpools::before { display: none !important; }

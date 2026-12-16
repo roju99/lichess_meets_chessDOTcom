@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lichess_mobile/src/model/account/account_repository.dart';
 import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
 import 'package:lichess_mobile/src/model/message/message_repository.dart';
+import 'package:lichess_mobile/src/model/schach/web_account.dart';
 import 'package:lichess_mobile/src/model/team/team_providers.dart';
 import 'package:lichess_mobile/src/network/connectivity.dart';
 import 'package:lichess_mobile/src/styles/lichess_icons.dart';
@@ -19,7 +20,9 @@ import 'package:lichess_mobile/src/view/settings/settings_screen.dart';
 import 'package:lichess_mobile/src/view/team/team_updates_screen.dart';
 import 'package:lichess_mobile/src/view/tournament/tournament_list_screen.dart';
 import 'package:lichess_mobile/src/view/user/player_screen.dart';
+import 'package:lichess_mobile/src/view/user/user_screen.dart';
 import 'package:lichess_mobile/src/view/watch/watch_tab_screen.dart';
+import 'package:lichess_mobile/src/view/web/lichess_web_screen.dart';
 import 'package:lichess_mobile/src/widgets/list.dart';
 import 'package:lichess_mobile/src/widgets/misc.dart';
 import 'package:lichess_mobile/src/widgets/platform.dart';
@@ -28,6 +31,7 @@ import 'package:lichess_mobile/src/widgets/settings.dart';
 import 'package:lichess_mobile/src/widgets/user.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 
 class const MoreTabScreen({super.key}) extends ConsumerWidget {
   @override
@@ -194,12 +198,13 @@ class const _AccountSection() extends ConsumerWidget {
     final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
 
     final user = authUser?.user;
+    final webUser = user == null ? ref.watch(webAccountProvider) : null;
 
     return ListSection(
       header: const SettingsSectionTitle('Konto'),
       hasLeading: true,
       children: [
-        if (user == null)
+        if (user == null && webUser == null)
           ListTile(
             leading: const SchachIconBadge(
               icon: Icons.login_outlined,
@@ -208,8 +213,32 @@ class const _AccountSection() extends ConsumerWidget {
             title: Text(context.l10n.signIn),
             subtitle: const Text('Mit deinem Lichess-Konto'),
             enabled: isOnline,
-            onTap: () => ref.read(authControllerProvider.notifier).signIn(),
+            onTap: () => Navigator.of(context).pushHidingTabBar(LichessWebScreen.signInRoute()),
           ),
+        if (webUser != null) ...[
+          ListTile(
+            leading: const SchachIconBadge(
+              icon: Icons.person_outlined,
+              color: SchachBadgeColors.blue,
+            ),
+            title: Text(context.l10n.profile),
+            subtitle: Text(webUser.name),
+            trailing: isIOS ? const CupertinoListTileChevron() : null,
+            enabled: isOnline,
+            onTap: () => Navigator.of(context).push(UserScreen.buildRoute(webUser)),
+          ),
+          ListTile(
+            leading: const SchachIconBadge(
+              icon: Icons.logout_outlined,
+              color: SchachBadgeColors.red,
+            ),
+            title: Text(context.l10n.logOut),
+            onTap: () async {
+              await WebViewCookieManager().clearCookies();
+              await ref.read(webAccountProvider.notifier).setUser(null);
+            },
+          ),
+        ],
         if (user != null) ...[
           ListTile(
             leading: const SchachIconBadge(

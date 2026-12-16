@@ -21,6 +21,7 @@ import 'package:lichess_mobile/src/model/correspondence/offline_correspondence_g
 import 'package:lichess_mobile/src/model/game/game_history.dart';
 import 'package:lichess_mobile/src/model/message/message_repository.dart';
 import 'package:lichess_mobile/src/model/relation/following_user.dart';
+import 'package:lichess_mobile/src/model/schach/web_account.dart';
 import 'package:lichess_mobile/src/model/tournament/tournament.dart';
 import 'package:lichess_mobile/src/model/tournament/tournament_providers.dart';
 import 'package:lichess_mobile/src/model/user/user.dart';
@@ -152,6 +153,7 @@ class _HomeScreenState() extends ConsumerState<HomeTabScreen> {
           data: (connectivity) {
             final isOnline = connectivity.isOnline;
             final authUser = ref.watch(authControllerProvider);
+            final webUser = authUser == null ? ref.watch(webAccountProvider) : null;
             final unreadLichessMessage = ref.watch(unreadMessagesProvider).value?.lichess == true;
             final ongoingGames = ref.watch(ongoingGamesProvider);
             final offlineCorresGames = ref.watch(offlineOngoingCorrespondenceGamesProvider);
@@ -361,8 +363,12 @@ class _HomeScreenState() extends ConsumerState<HomeTabScreen> {
                 ],
                 YourGamesStrip(recentGames: recentGames),
                 const SizedBox(height: 22),
-                if (authUser != null && hasServerContent) const SchachRatingTiles(),
-                if (authUser == null && hasServerContent && !widget.editModeEnabled) ...[
+                if ((authUser != null || webUser != null) && hasServerContent)
+                  const SchachRatingTiles(),
+                if (authUser == null &&
+                    webUser == null &&
+                    hasServerContent &&
+                    !widget.editModeEnabled) ...[
                   const Center(child: _SignInWidget()),
                   const SizedBox(height: 16),
                 ],

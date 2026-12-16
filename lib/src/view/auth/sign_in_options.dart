@@ -1,42 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
 import 'package:lichess_mobile/src/tab_navigation.dart';
-import 'package:lichess_mobile/src/utils/l10n_context.dart';
-import 'package:lichess_mobile/src/view/auth/email_login_screen.dart';
-import 'package:lichess_mobile/src/widgets/adaptive_action_sheet.dart';
+import 'package:lichess_mobile/src/view/web/lichess_web_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Lets the user pick how to sign in, then starts the chosen flow.
+/// Opens the sign-in page of lichess.org.
 ///
-/// The OAuth browser flow is the default, but it is unreliable on some Android browsers and OEMs,
-/// hence the email login code alternative.
-///
-/// Failures of the browser flow are reported through [signInMutation], so callers are expected to
-/// already listen to it with `showSignInErrorSnackBar`.
+/// Lichess only accepts its own signed app for a sign-in through the API (the browser flow and the
+/// email login code both end in a declined token), so this app signs in on the lichess.org web
+/// pages, which then serve to play with the account: see [LichessWebScreen].
 Future<void> showSignInOptions(BuildContext context, WidgetRef ref) {
-  final navigator = Navigator.of(context);
-
-  return showAdaptiveActionSheet<void>(
-    context: context,
-    actions: [
-      BottomSheetAction(
-        makeLabel: (context) => Text(context.l10n.mobileSignInWithBrowser),
-        leading: const Icon(Icons.open_in_browser),
-        onPressed: () {
-          // The error is surfaced by the caller's [ref.listen] on [signInMutation]; ignore the
-          // rethrown future so it does not become an unhandled exception.
-          signInMutation.run(ref, (tsx) async {
-            await tsx.get(authControllerProvider.notifier).signIn();
-          }).ignore();
-        },
-      ),
-      BottomSheetAction(
-        makeLabel: (context) => Text(context.l10n.mobileSignInWithEmail),
-        leading: const Icon(Icons.mail_outline),
-        onPressed: () {
-          navigator.pushHidingTabBar(EmailLoginScreen.buildRoute());
-        },
-      ),
-    ],
-  );
+  return Navigator.of(context).pushHidingTabBar(LichessWebScreen.signInRoute());
 }
