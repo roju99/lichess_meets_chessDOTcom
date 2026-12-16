@@ -30,6 +30,7 @@ import 'package:lichess_mobile/src/widgets/feedback.dart';
 import 'package:lichess_mobile/src/widgets/list.dart';
 import 'package:lichess_mobile/src/widgets/misc.dart';
 import 'package:lichess_mobile/src/widgets/platform.dart';
+import 'package:lichess_mobile/src/widgets/schach_panel.dart';
 import 'package:lichess_mobile/src/widgets/settings.dart';
 import 'package:lichess_mobile/src/widgets/user.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
@@ -66,7 +67,10 @@ class const SettingsScreen({super.key}) extends ConsumerWidget {
                       initials: value.initials,
                       flair: value.flair,
                     ),
-                    _ => const Icon(Icons.manage_accounts_outlined),
+                    _ => const SchachIconBadge(
+                      icon: Icons.manage_accounts_outlined,
+                      color: SchachBadgeColors.blue,
+                    ),
                   },
                   trailing: Theme.of(context).platform == TargetPlatform.iOS
                       ? const CupertinoListTileChevron()
@@ -83,7 +87,10 @@ class const SettingsScreen({super.key}) extends ConsumerWidget {
             hasLeading: true,
             children: [
               SettingsListTile(
-                icon: const Icon(Icons.music_note_outlined),
+                icon: const SchachIconBadge(
+                  icon: Icons.music_note_outlined,
+                  color: SchachBadgeColors.blue,
+                ),
                 settingsLabel: Text(context.l10n.sound),
                 settingsValue:
                     '${soundThemeL10n(context, generalPrefs.soundTheme)} (${volumeLabel(generalPrefs.masterVolume)})',
@@ -92,7 +99,10 @@ class const SettingsScreen({super.key}) extends ConsumerWidget {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.palette_outlined),
+                leading: const SchachIconBadge(
+                  icon: Icons.palette_outlined,
+                  color: SchachBadgeColors.purple,
+                ),
                 title: Text(context.l10n.mobileTheme),
                 trailing: Theme.of(context).platform == TargetPlatform.iOS
                     ? const CupertinoListTileChevron()
@@ -102,7 +112,10 @@ class const SettingsScreen({super.key}) extends ConsumerWidget {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.app_registration),
+                leading: const SchachIconBadge(
+                  icon: Icons.app_registration,
+                  color: SchachBadgeColors.teal,
+                ),
                 title: Text(context.l10n.mobileSettingsHomeWidgets),
                 trailing: Theme.of(context).platform == TargetPlatform.iOS
                     ? const CupertinoListTileChevron()
@@ -115,7 +128,10 @@ class const SettingsScreen({super.key}) extends ConsumerWidget {
                 },
               ),
               ListTile(
-                leading: const Icon(Symbols.chess_pawn),
+                leading: const SchachIconBadge(
+                  icon: Symbols.chess_pawn,
+                  color: SchachBadgeColors.green,
+                ),
                 title: Text(context.l10n.mobileBoardSettings, overflow: TextOverflow.ellipsis),
                 trailing: Theme.of(context).platform == TargetPlatform.iOS
                     ? const CupertinoListTileChevron()
@@ -125,7 +141,10 @@ class const SettingsScreen({super.key}) extends ConsumerWidget {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.memory_outlined),
+                leading: const SchachIconBadge(
+                  icon: Icons.memory_outlined,
+                  color: SchachBadgeColors.orange,
+                ),
                 title: Text(context.l10n.mobileChessEngine, overflow: TextOverflow.ellipsis),
                 trailing: Theme.of(context).platform == TargetPlatform.iOS
                     ? const CupertinoListTileChevron()
@@ -135,7 +154,10 @@ class const SettingsScreen({super.key}) extends ConsumerWidget {
                 },
               ),
               ListTile(
-                leading: const Icon(LichessIcons.radio_tower_lichess),
+                leading: const SchachIconBadge(
+                  icon: LichessIcons.radio_tower_lichess,
+                  color: SchachBadgeColors.red,
+                ),
                 title: Text(context.l10n.broadcastBroadcasts, overflow: .ellipsis),
                 trailing: Theme.of(context).platform == .iOS
                     ? const CupertinoListTileChevron()
@@ -145,7 +167,10 @@ class const SettingsScreen({super.key}) extends ConsumerWidget {
                 },
               ),
               SettingsListTile(
-                icon: const Icon(Icons.language_outlined),
+                icon: const SchachIconBadge(
+                  icon: Icons.language_outlined,
+                  color: SchachBadgeColors.green,
+                ),
                 settingsLabel: Text(context.l10n.language),
                 settingsValue: localeToLocalizedName(
                   generalPrefs.locale ?? Localizations.localeOf(context),
@@ -181,7 +206,10 @@ class const SettingsScreen({super.key}) extends ConsumerWidget {
             ),
             children: [
               SettingsListTile(
-                icon: const Icon(Icons.lan_outlined),
+                icon: const SchachIconBadge(
+                  icon: Icons.lan_outlined,
+                  color: SchachBadgeColors.teal,
+                ),
                 settingsLabel: Text(context.l10n.preferencesNetwork),
                 settingsValue: switch (generalPrefs.socketRouting) {
                   .direct => context.l10n.preferencesUseDirectRouting,
@@ -208,12 +236,15 @@ class const SettingsScreen({super.key}) extends ConsumerWidget {
             hasLeading: true,
             children: [
               ListTile(
-                leading: const Icon(Icons.storage_outlined),
+                leading: const SchachIconBadge(
+                  icon: Icons.storage_outlined,
+                  color: SchachBadgeColors.grey,
+                ),
                 title: Text(context.l10n.mobileLocalDatabaseSize),
                 trailing: dbSize.hasValue ? Text(_getSizeString(dbSize.value)) : null,
               ),
               ListTile(
-                leading: const Icon(Icons.http),
+                leading: const SchachIconBadge(icon: Icons.http, color: SchachBadgeColors.grey),
                 title: Text(context.l10n.mobileHttpLogs),
                 onTap: () => Navigator.push(context, HttpLogScreen.buildRoute()),
                 trailing: Theme.of(context).platform == TargetPlatform.iOS
@@ -221,7 +252,10 @@ class const SettingsScreen({super.key}) extends ConsumerWidget {
                     : null,
               ),
               ListTile(
-                leading: const Icon(Icons.bug_report),
+                leading: const SchachIconBadge(
+                  icon: Icons.bug_report,
+                  color: SchachBadgeColors.grey,
+                ),
                 title: Text(context.l10n.mobileAppLogs),
                 trailing: Theme.of(context).platform == TargetPlatform.iOS
                     ? const CupertinoListTileChevron()
@@ -231,7 +265,10 @@ class const SettingsScreen({super.key}) extends ConsumerWidget {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.star_outline),
+                leading: const SchachIconBadge(
+                  icon: Icons.star_outline,
+                  color: SchachBadgeColors.yellow,
+                ),
                 title: Text(context.l10n.mobileRateThisApp),
                 onTap: () async {
                   final isAndroid = Theme.of(context).platform == TargetPlatform.android;
@@ -260,12 +297,18 @@ class const SettingsScreen({super.key}) extends ConsumerWidget {
               children: [
                 switch (signOutState) {
                   MutationPending() => const ListTile(
-                    leading: Icon(Icons.logout_outlined),
+                    leading: SchachIconBadge(
+                      icon: Icons.logout_outlined,
+                      color: SchachBadgeColors.red,
+                    ),
                     enabled: false,
                     title: Center(child: ButtonLoadingIndicator()),
                   ),
                   _ => ListTile(
-                    leading: const Icon(Icons.logout_outlined),
+                    leading: const SchachIconBadge(
+                      icon: Icons.logout_outlined,
+                      color: SchachBadgeColors.red,
+                    ),
                     title: Text(context.l10n.logOut),
                     enabled: isOnline,
                     onTap: () => _showSignOutConfirmDialog(context, ref),

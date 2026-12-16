@@ -66,3 +66,31 @@ class const SchachSquareButton({
     );
   }
 }
+
+/// The colored square behind the icon of a list row, as in the menus of the "Schach" design.
+class const SchachIconBadge({required final IconData icon, required final Color color, super.key})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: const BorderRadius.all(Radius.circular(7)),
+      ),
+      child: SizedBox(width: 32, height: 32, child: Icon(icon, size: 19, color: Colors.white)),
+    );
+  }
+}
+
+/// Colors of the [SchachIconBadge]s, one per kind of entry.
+abstract class SchachBadgeColors() {
+  static const blue = Color(0xFF4A8FE0);
+  static const green = Color(0xFF5E9A35);
+  static const yellow = Color(0xFFE0A82E);
+  static const red = Color(0xFFD9534F);
+  static const purple = Color(0xFF8E6BE0);
+  static const orange = Color(0xFFE07B2E);
+  static const teal = Color(0xFF2FA59A);
+  static const grey = Color(0xFF7D7A75);
+  static const brown = Color(0xFFA0754A);
+}

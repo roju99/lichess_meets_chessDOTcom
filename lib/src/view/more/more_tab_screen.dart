@@ -14,6 +14,7 @@ import 'package:lichess_mobile/src/view/account/profile_screen.dart';
 import 'package:lichess_mobile/src/view/clock/clock_tool_screen.dart';
 import 'package:lichess_mobile/src/view/message/contacts_screen.dart';
 import 'package:lichess_mobile/src/view/relation/friend_screen.dart';
+import 'package:lichess_mobile/src/view/settings/design_settings_screen.dart';
 import 'package:lichess_mobile/src/view/settings/settings_screen.dart';
 import 'package:lichess_mobile/src/view/team/team_updates_screen.dart';
 import 'package:lichess_mobile/src/view/tournament/tournament_list_screen.dart';
@@ -22,6 +23,7 @@ import 'package:lichess_mobile/src/view/watch/watch_tab_screen.dart';
 import 'package:lichess_mobile/src/widgets/list.dart';
 import 'package:lichess_mobile/src/widgets/misc.dart';
 import 'package:lichess_mobile/src/widgets/platform.dart';
+import 'package:lichess_mobile/src/widgets/schach_panel.dart';
 import 'package:lichess_mobile/src/widgets/settings.dart';
 import 'package:lichess_mobile/src/widgets/user.dart';
 import 'package:material_ui/material_ui.dart';
@@ -65,7 +67,10 @@ class const _Body() extends ConsumerWidget {
             hasLeading: true,
             children: [
               ListTile(
-                leading: const Icon(LichessIcons.tournament_cup),
+                leading: const SchachIconBadge(
+                  icon: LichessIcons.tournament_cup,
+                  color: SchachBadgeColors.yellow,
+                ),
                 trailing: Theme.of(context).platform == TargetPlatform.iOS
                     ? const CupertinoListTileChevron()
                     : null,
@@ -74,7 +79,10 @@ class const _Body() extends ConsumerWidget {
                 onTap: () => Navigator.of(context).push(TournamentListScreen.buildRoute()),
               ),
               ListTile(
-                leading: const Icon(Icons.live_tv_outlined),
+                leading: const SchachIconBadge(
+                  icon: Icons.live_tv_outlined,
+                  color: SchachBadgeColors.red,
+                ),
                 trailing: Theme.of(context).platform == TargetPlatform.iOS
                     ? const CupertinoListTileChevron()
                     : null,
@@ -83,7 +91,10 @@ class const _Body() extends ConsumerWidget {
                 onTap: () => Navigator.of(context).push(WatchTabScreen.buildRoute()),
               ),
               ListTile(
-                leading: const Icon(Icons.groups_3_outlined),
+                leading: const SchachIconBadge(
+                  icon: Icons.groups_3_outlined,
+                  color: SchachBadgeColors.teal,
+                ),
                 title: Text(context.l10n.players),
                 enabled: isOnline,
                 trailing: Theme.of(context).platform == TargetPlatform.iOS
@@ -94,7 +105,10 @@ class const _Body() extends ConsumerWidget {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.alarm_outlined),
+                leading: const SchachIconBadge(
+                  icon: Icons.alarm_outlined,
+                  color: SchachBadgeColors.orange,
+                ),
                 trailing: Theme.of(context).platform == TargetPlatform.iOS
                     ? const CupertinoListTileChevron()
                     : null,
@@ -110,9 +124,24 @@ class const _Body() extends ConsumerWidget {
             hasLeading: true,
             children: [
               ListTile(
-                leading: const Icon(Icons.settings_outlined),
+                leading: const SchachIconBadge(
+                  icon: Icons.brush_outlined,
+                  color: SchachBadgeColors.purple,
+                ),
+                title: const Text('Design'),
+                subtitle: const Text('Brett, Figuren, Farben'),
+                trailing: Theme.of(context).platform == TargetPlatform.iOS
+                    ? const CupertinoListTileChevron()
+                    : null,
+                onTap: () => Navigator.of(context).push(DesignSettingsScreen.buildRoute()),
+              ),
+              ListTile(
+                leading: const SchachIconBadge(
+                  icon: Icons.settings_outlined,
+                  color: SchachBadgeColors.grey,
+                ),
                 title: Text(context.l10n.settingsSettings),
-                subtitle: const Text('Design, Brett, Figuren, Töne'),
+                subtitle: const Text('Töne, Partie, Konto'),
                 trailing: Theme.of(context).platform == TargetPlatform.iOS
                     ? const CupertinoListTileChevron()
                     : null,
@@ -131,7 +160,10 @@ class const _Body() extends ConsumerWidget {
                   },
                 ),
                 ListTile(
-                  leading: const Icon(Icons.info_outline),
+                  leading: const SchachIconBadge(
+                    icon: Icons.info_outline,
+                    color: SchachBadgeColors.grey,
+                  ),
                   title: Text(context.l10n.about),
                   onTap: () {
                     Navigator.of(context).push(AboutScreen.buildRoute());
@@ -169,7 +201,10 @@ class const _AccountSection() extends ConsumerWidget {
       children: [
         if (user == null)
           ListTile(
-            leading: const Icon(Icons.login_outlined),
+            leading: const SchachIconBadge(
+              icon: Icons.login_outlined,
+              color: SchachBadgeColors.green,
+            ),
             title: Text(context.l10n.signIn),
             subtitle: const Text('Mit deinem Lichess-Konto'),
             enabled: isOnline,
@@ -177,7 +212,10 @@ class const _AccountSection() extends ConsumerWidget {
           ),
         if (user != null) ...[
           ListTile(
-            leading: const Icon(Icons.person_outlined),
+            leading: const SchachIconBadge(
+              icon: Icons.person_outlined,
+              color: SchachBadgeColors.blue,
+            ),
             title: Text(context.l10n.profile),
             trailing: isIOS ? const CupertinoListTileChevron() : null,
             enabled: isOnline,
@@ -190,7 +228,10 @@ class const _AccountSection() extends ConsumerWidget {
               leading: Badge.count(
                 isLabelVisible: unreadMessages > 0,
                 count: unreadMessages,
-                child: const Icon(Icons.mail_outline),
+                child: const SchachIconBadge(
+                  icon: Icons.mail_outline,
+                  color: SchachBadgeColors.teal,
+                ),
               ),
               title: Text(context.l10n.inbox),
               trailing: isIOS ? const CupertinoListTileChevron() : null,
@@ -200,7 +241,10 @@ class const _AccountSection() extends ConsumerWidget {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.people_outline),
+              leading: const SchachIconBadge(
+                icon: Icons.people_outline,
+                color: SchachBadgeColors.green,
+              ),
               title: Text(context.l10n.friends),
               trailing: isIOS ? const CupertinoListTileChevron() : null,
               enabled: isOnline,
@@ -212,7 +256,10 @@ class const _AccountSection() extends ConsumerWidget {
               leading: Badge.count(
                 isLabelVisible: unreadTeamUpdates > 0,
                 count: unreadTeamUpdates,
-                child: const Icon(Icons.groups_outlined),
+                child: const SchachIconBadge(
+                  icon: Icons.groups_outlined,
+                  color: SchachBadgeColors.orange,
+                ),
               ),
               title: Text(context.l10n.teamTeamUpdates),
               trailing: isIOS ? const CupertinoListTileChevron() : null,
