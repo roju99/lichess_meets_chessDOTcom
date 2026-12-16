@@ -288,10 +288,31 @@ ThemeData _makeDefaultTheme(
           )
         : isSchachDark
         ? NavigationBarThemeData(
+            // The tab bar of the design: dark, no selection indicator, the selected tab in white
+            // and the others in a muted grey.
             backgroundColor: SchachColors.bar,
-            indicatorColor: SchachColors.green.withValues(alpha: 0.25),
-            labelTextStyle: const WidgetStatePropertyAll(
-              TextStyle(fontFamily: 'Nunito', fontWeight: FontWeight.w700, fontSize: 12),
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            height: 66,
+            indicatorColor: Colors.transparent,
+            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+            iconTheme: WidgetStateProperty.resolveWith(
+              (states) => IconThemeData(
+                size: 26,
+                color: states.contains(WidgetState.selected)
+                    ? Colors.white
+                    : SchachColors.textMuted,
+              ),
+            ),
+            labelTextStyle: WidgetStateProperty.resolveWith(
+              (states) => TextStyle(
+                fontFamily: 'Nunito',
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
+                color: states.contains(WidgetState.selected)
+                    ? Colors.white
+                    : SchachColors.textMuted,
+              ),
             ),
           )
         : null,

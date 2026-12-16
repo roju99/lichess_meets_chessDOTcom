@@ -46,8 +46,8 @@ import 'package:lichess_mobile/src/view/home/blog_carousel.dart';
 import 'package:lichess_mobile/src/view/home/following_carousel.dart';
 import 'package:lichess_mobile/src/view/home/games_carousel.dart';
 import 'package:lichess_mobile/src/view/message/conversation_screen.dart';
+import 'package:lichess_mobile/src/view/play/new_game_screen.dart';
 import 'package:lichess_mobile/src/view/play/ongoing_games_screen.dart';
-import 'package:lichess_mobile/src/view/play/play_bottom_sheet.dart';
 import 'package:lichess_mobile/src/view/play/play_menu.dart';
 import 'package:lichess_mobile/src/view/play/quick_game_matrix.dart';
 import 'package:lichess_mobile/src/view/tournament/tournament_list_screen.dart';
@@ -59,6 +59,7 @@ import 'package:lichess_mobile/src/widgets/haptic_refresh_indicator.dart';
 import 'package:lichess_mobile/src/widgets/list.dart';
 import 'package:lichess_mobile/src/widgets/misc.dart';
 import 'package:lichess_mobile/src/widgets/platform.dart';
+import 'package:lichess_mobile/src/widgets/schach_button.dart';
 import 'package:lichess_mobile/src/widgets/server_outage_display.dart';
 import 'package:lichess_mobile/src/widgets/shimmer.dart';
 import 'package:material_ui/material_ui.dart';
@@ -445,9 +446,16 @@ class _HomeScreenState() extends ConsumerState<HomeTabScreen> {
                           onRefresh: () => _refreshData(isOnline: true),
                           child: content,
                         ),
-                  floatingActionButton: widget.editModeEnabled || isTablet
+                  // The "Spielen" button of the "Schach" design, always above the tab bar.
+                  bottomNavigationBar: widget.editModeEnabled
                       ? null
-                      : const FloatingPlayButton(),
+                      : Padding(
+                          padding: const EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 10.0),
+                          child: SchachBigButton(
+                            label: context.l10n.play,
+                            onPressed: () => Navigator.of(context).push(NewGameScreen.buildRoute()),
+                          ),
+                        ),
                 ),
               ),
             );

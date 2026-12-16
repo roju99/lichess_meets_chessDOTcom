@@ -13,8 +13,8 @@ import 'package:lichess_mobile/src/model/explorer/opening_explorer_preferences.d
 import 'package:lichess_mobile/src/model/settings/preferences_storage.dart';
 import 'package:lichess_mobile/src/model/user/user.dart';
 import 'package:lichess_mobile/src/network/http.dart';
+import 'package:lichess_mobile/src/view/analysis/analysis_tab_screen.dart';
 import 'package:lichess_mobile/src/view/explorer/opening_explorer_screen.dart';
-import 'package:lichess_mobile/src/view/more/more_tab_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../network/fake_http_client_factory.dart';
@@ -227,7 +227,7 @@ void main() {
     testWidgets('opening explorer does not use standalone analysis', (WidgetTester tester) async {
       final app = await makeTestProviderScopeApp(
         tester,
-        home: const MoreTabScreen(),
+        home: const AnalysisTabScreen(),
         overrides: {
           httpClientFactoryProvider: httpClientFactoryProvider.overrideWith((ref) {
             return FakeHttpClientFactory(() => mockClient);
@@ -237,7 +237,7 @@ void main() {
       );
       await tester.pumpWidget(app);
 
-      await tester.tap(find.text('Analysis board'));
+      await tester.tap(find.text('Analysebrett'));
       await tester.pumpAndSettle(); // wait for analysis screen to open
 
       await playMove(tester, 'e2', 'e4');
@@ -247,7 +247,7 @@ void main() {
       await tester.pageBack();
       await tester.pump();
 
-      await tester.tap(find.text('Opening explorer'));
+      await tester.tap(find.text('Eröffnungsbuch'));
       await tester.pumpAndSettle(); // wait for opening explorer screen to open
 
       // Should not use saved standalone analysis here

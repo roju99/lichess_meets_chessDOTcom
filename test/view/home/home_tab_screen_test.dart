@@ -17,6 +17,7 @@ import 'package:lichess_mobile/src/view/play/quick_game_matrix.dart';
 import 'package:lichess_mobile/src/view/tournament/tournament_list_screen.dart';
 import 'package:lichess_mobile/src/widgets/buttons.dart';
 import 'package:lichess_mobile/src/widgets/platform.dart';
+import 'package:lichess_mobile/src/widgets/schach_button.dart';
 import 'package:lichess_mobile/src/widgets/server_outage_display.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' show GlassButton;
 import 'package:material_ui/material_ui.dart';
@@ -42,7 +43,7 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       await tester.pump();
 
-      expect(find.byType(FloatingActionButton), findsOneWidget);
+      expect(find.byType(SchachBigButton), findsOneWidget);
     });
 
     testWidgets('shows challenge button if has challenges', (tester) async {

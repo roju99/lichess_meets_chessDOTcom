@@ -23,11 +23,11 @@ import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/network/socket.dart';
 import 'package:lichess_mobile/src/view/analysis/analysis_layout.dart';
 import 'package:lichess_mobile/src/view/analysis/analysis_screen.dart';
+import 'package:lichess_mobile/src/view/analysis/analysis_tab_screen.dart';
 import 'package:lichess_mobile/src/view/analysis/board_size_toggle_button.dart';
 import 'package:lichess_mobile/src/view/engine/engine_button.dart';
 import 'package:lichess_mobile/src/view/engine/engine_gauge.dart';
 import 'package:lichess_mobile/src/view/engine/engine_lines.dart';
-import 'package:lichess_mobile/src/view/more/more_tab_screen.dart';
 import 'package:lichess_mobile/src/widgets/bottom_bar.dart';
 import 'package:lichess_mobile/src/widgets/move_times_chart.dart';
 import 'package:lichess_mobile/src/widgets/pgn.dart';
@@ -1627,7 +1627,7 @@ void main() {
     // open from More tab and navigate to board analysis
     final app = await makeTestProviderScopeApp(
       tester,
-      home: const MoreTabScreen(),
+      home: const AnalysisTabScreen(),
       defaultPreferences: {
         PrefCategory.engineEvaluation.storageKey: jsonEncode(
           EngineEvaluationPrefState.defaults.copyWith(isEnabled: false).toJson(),
@@ -1638,7 +1638,7 @@ void main() {
     await tester.pumpWidget(app);
 
     // Tap on "Analysis" button in More tab
-    await tester.tap(find.text('Analysis board'));
+    await tester.tap(find.text('Analysebrett'));
     await tester.pumpAndSettle();
 
     // Change variant to Racing Kings to verify that variant is also saved/restored correctly
@@ -1674,10 +1674,10 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify we're back at More tab
-    expect(find.text('Tools'), findsOneWidget);
+    expect(find.text('Analysebrett'), findsOneWidget);
 
     // Navigate to board analysis again
-    await tester.tap(find.text('Analysis board'));
+    await tester.tap(find.text('Analysebrett'));
     await tester.pumpAndSettle();
 
     // Verify moves are still present and session was restored
@@ -1694,7 +1694,7 @@ void main() {
     // Open from More tab and navigate to board analysis
     final app = await makeTestProviderScopeApp(
       tester,
-      home: const MoreTabScreen(),
+      home: const AnalysisTabScreen(),
       defaultPreferences: {
         PrefCategory.engineEvaluation.storageKey: jsonEncode(
           EngineEvaluationPrefState.defaults.copyWith(isEnabled: false).toJson(),
@@ -1705,7 +1705,7 @@ void main() {
     await tester.pumpWidget(app);
 
     // Open analysis board
-    await tester.tap(find.text('Analysis board'));
+    await tester.tap(find.text('Analysebrett'));
     await tester.pumpAndSettle();
 
     // Make some moves
@@ -1733,10 +1733,10 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify we're back at More tab
-    expect(find.text('Tools'), findsOneWidget);
+    expect(find.text('Analysebrett'), findsOneWidget);
 
     // Navigate to board analysis again
-    await tester.tap(find.text('Analysis board'));
+    await tester.tap(find.text('Analysebrett'));
     await tester.pumpAndSettle();
 
     // Verify moves are no longer present and analysis was cleared
@@ -1750,7 +1750,7 @@ void main() {
     // Open from More tab and navigate to board analysis
     final app = await makeTestProviderScopeApp(
       tester,
-      home: const MoreTabScreen(),
+      home: const AnalysisTabScreen(),
       defaultPreferences: {
         PrefCategory.engineEvaluation.storageKey: jsonEncode(
           EngineEvaluationPrefState.defaults.copyWith(isEnabled: false).toJson(),
@@ -1761,7 +1761,7 @@ void main() {
     await tester.pumpWidget(app);
 
     // Open analysis board
-    await tester.tap(find.text('Analysis board'));
+    await tester.tap(find.text('Analysebrett'));
     await tester.pumpAndSettle();
 
     // Make some moves
@@ -1778,10 +1778,10 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify we're back at More tab
-    expect(find.text('Tools'), findsOneWidget);
+    expect(find.text('Analysebrett'), findsOneWidget);
 
     // Navigate to board editor
-    await tester.tap(find.text('Board editor'));
+    await tester.tap(find.text('Brett aufbauen'));
     await tester.pumpAndSettle();
 
     //make moves that result in a different position than the previous analysis

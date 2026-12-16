@@ -22,6 +22,9 @@ void main() {
       await tester.pump();
       await tester.pumpAndSettle();
 
+      // The watch screen is under the "More" tab in the "Schach" design.
+      await tester.tap(find.text('More'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Watch'));
       await tester.pumpAndSettle();
 
@@ -43,6 +46,9 @@ void main() {
       await tester.pumpWidget(app);
       await tester.pumpAndSettle();
 
+      // The watch screen is under the "More" tab in the "Schach" design.
+      await tester.tap(find.text('More'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Watch'));
       await tester.pumpAndSettle();
 
@@ -63,6 +69,9 @@ void main() {
       await tester.pumpWidget(app);
       await tester.pumpAndSettle();
 
+      // The watch screen is under the "More" tab in the "Schach" design.
+      await tester.tap(find.text('More'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Watch'));
       await tester.pumpAndSettle();
 
@@ -93,6 +102,9 @@ void main() {
       await tester.pumpWidget(app);
       await tester.pumpAndSettle();
 
+      // The watch screen is under the "More" tab in the "Schach" design.
+      await tester.tap(find.text('More'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Watch'));
       await tester.pumpAndSettle();
 
@@ -121,6 +133,9 @@ void main() {
       await tester.pumpWidget(app);
       await tester.pumpAndSettle();
 
+      // The watch screen is under the "More" tab in the "Schach" design.
+      await tester.tap(find.text('More'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Watch'));
       await tester.pumpAndSettle();
 
@@ -152,6 +167,9 @@ void main() {
       await tester.pumpWidget(app);
       await tester.pumpAndSettle();
 
+      // The watch screen is under the "More" tab in the "Schach" design.
+      await tester.tap(find.text('More'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Watch'));
       await tester.pumpAndSettle();
 
