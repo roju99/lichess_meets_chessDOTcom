@@ -1,68 +1,40 @@
-import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:dartchess/dartchess.dart';
-import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
-import 'package:lichess_mobile/src/model/puzzle/puzzle.dart';
 import 'package:lichess_mobile/src/model/puzzle/puzzle_angle.dart';
-import 'package:lichess_mobile/src/model/puzzle/puzzle_providers.dart';
 import 'package:lichess_mobile/src/model/puzzle/puzzle_theme.dart';
-import 'package:lichess_mobile/src/model/puzzle/streak_storage.dart';
+import 'package:lichess_mobile/src/model/schach/schach_progress.dart';
 import 'package:lichess_mobile/src/network/connectivity.dart';
-import 'package:lichess_mobile/src/service/puzzle_service.dart';
 import 'package:lichess_mobile/src/styles/lichess_icons.dart';
-import 'package:lichess_mobile/src/styles/puzzle_icons.dart';
-import 'package:lichess_mobile/src/styles/styles.dart';
+import 'package:lichess_mobile/src/styles/schach_colors.dart';
 import 'package:lichess_mobile/src/tab_navigation.dart';
 import 'package:lichess_mobile/src/utils/l10n_context.dart';
-import 'package:lichess_mobile/src/utils/screen.dart';
-import 'package:lichess_mobile/src/utils/string.dart';
-import 'package:lichess_mobile/src/view/account/account_menu.dart';
-import 'package:lichess_mobile/src/view/puzzle/dashboard_screen.dart';
-import 'package:lichess_mobile/src/view/puzzle/puzzle_history_screen.dart';
+import 'package:lichess_mobile/src/view/home/schach_home_widgets.dart';
+import 'package:lichess_mobile/src/view/puzzle/puzzle_overview_screen.dart';
 import 'package:lichess_mobile/src/view/puzzle/puzzle_screen.dart';
-import 'package:lichess_mobile/src/view/puzzle/puzzle_themes_screen.dart';
 import 'package:lichess_mobile/src/view/puzzle/storm_screen.dart';
 import 'package:lichess_mobile/src/view/puzzle/streak_screen.dart';
-import 'package:lichess_mobile/src/widgets/board_preview.dart';
-import 'package:lichess_mobile/src/widgets/feedback.dart';
-import 'package:lichess_mobile/src/widgets/list.dart';
+import 'package:lichess_mobile/src/widgets/mountain_path.dart';
 import 'package:lichess_mobile/src/widgets/platform.dart';
-import 'package:lichess_mobile/src/widgets/shimmer.dart';
-import 'package:lichess_mobile/src/widgets/swipe_actions.dart';
+import 'package:lichess_mobile/src/widgets/schach_button.dart';
+import 'package:lichess_mobile/src/widgets/schach_panel.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
-const _kNumberOfHistoryItemsOnHandset = 8;
-const _kNumberOfHistoryItemsOnTablet = 16;
-
+/// The Puzzles tab of the "Schach" design: the mountain path to the next castle, with the puzzle
+/// points, the streak of days, the daily goal and the big "Rätsel lösen" button.
+///
+/// All the other puzzle modes of Lichess are in [PuzzleOverviewScreen]. The points are won in
+/// the puzzle screen ([SchachProgressNotifier.recordPuzzle]).
 class const PuzzleTabScreen({super.key}) extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // The saved batches are only used to show the extra angle previews at the bottom of the list,
-    // so a storage failure must not prevent the rest of the tab from being displayed. The listener
-    // only fires on state changes, so the user is warned once per failed load.
-    ref.listen(savedBatchesProvider, (_, next) {
-      if (next case AsyncError(:final error, :final stackTrace)) {
-        debugPrint('SEVERE: [PuzzleTabScreen] could not load saved batches; $error\n$stackTrace');
-        showSnackBar(context, 'Could not load the puzzles.', type: SnackBarType.error);
-      }
-    });
+    final progress = ref.watch(schachProgressProvider);
+    final isOnline = ref.watch(isDeviceOnlineProvider);
+    final now = DateTime.now();
+    final castleStep = progress.castleStep;
+    final firstStep = progress.castle * kStepsPerRank;
+    final beforeMilestone = castleStep <= kMilestoneStep;
+    final todaySolved = progress.solvedToday(now);
 
-    switch (ref.watch(savedBatchesProvider)) {
-      case AsyncData(:final value):
-        return _MaterialTabBody(value);
-      case AsyncError():
-        return const _MaterialTabBody(IList.empty());
-      case _:
-        return const _PuzzleTabScaffold(body: CenterLoadingIndicator());
-    }
-  }
-}
-
-/// Scaffold of the puzzle tab, shared by all states of the [savedBatchesProvider].
-class const _PuzzleTabScaffold({required final Widget body}) extends ConsumerWidget {
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (bool didPop, _) {
@@ -73,539 +45,239 @@ class const _PuzzleTabScaffold({required final Widget body}) extends ConsumerWid
       child: PlatformScaffold(
         appBar: PlatformAppBar(
           title: Text(context.l10n.puzzles),
-          centerTitle: false,
-          actions: const [AccountMenuButton()],
+          actions: [
+            IconButton(
+              tooltip: 'Alle Rätsel',
+              icon: const Icon(Symbols.format_list_bulleted_rounded),
+              onPressed: () => Navigator.of(context).push(PuzzleOverviewScreen.buildRoute()),
+            ),
+          ],
         ),
-        body: body,
-      ),
-    );
-  }
-}
-
-class const _MaterialTabBody(final IList<PuzzleAngle> savedAngles) extends ConsumerStatefulWidget {
-  @override
-  ConsumerState<_MaterialTabBody> createState() => _MaterialTabBodyState();
-}
-
-class _MaterialTabBodyState() extends ConsumerState<_MaterialTabBody> {
-  final GlobalKey<AnimatedListState> _listKey = GlobalKey<AnimatedListState>();
-  late AnimatedListModel<PuzzleAngle> _angles;
-
-  @override
-  void initState() {
-    super.initState();
-    _angles = AnimatedListModel<PuzzleAngle>(
-      listKey: _listKey,
-      removedItemBuilder: _buildMainListRemovedItem,
-      initialItems: widget.savedAngles,
-      itemsOffset: 4,
-    );
-  }
-
-  @override
-  void didUpdateWidget(covariant _MaterialTabBody oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    final oldKeys = ISet(oldWidget.savedAngles);
-    final newKeys = ISet(widget.savedAngles);
-
-    if (oldKeys != newKeys) {
-      final missings = oldKeys.difference(newKeys);
-      if (missings.isNotEmpty) {
-        for (final missing in missings) {
-          final index = _angles.indexOf(missing);
-          if (index != -1) {
-            _angles.removeAt(index);
-          }
-        }
-      }
-
-      final additions = newKeys.difference(oldKeys);
-      if (additions.isNotEmpty) {
-        for (final addition in additions) {
-          _angles.prepend(addition);
-        }
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isTablet = isTabletOrLarger(context);
-
-    Widget buildItem(BuildContext context, int index, Animation<double> animation) =>
-        _buildMainListItem(context, index, animation, (index) => _angles[index]);
-
-    return _PuzzleTabScaffold(
-      body: SwipeActionsScope(
-        child: isTablet
-            ? Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: AnimatedList(
-                      key: _listKey,
-                      initialItemCount: _angles.length,
-                      controller: puzzlesScrollController,
-                      itemBuilder: buildItem,
+        extendBodyBehindAppBar: false,
+        body: Column(
+          children: [
+            Expanded(
+              child: MountainPath(
+                theme: MountainTheme.day,
+                stages: [
+                  for (var k = 0; k < kStepsPerRank; k++)
+                    MountainStage(
+                      state: k < castleStep
+                          ? MountainStageState.done
+                          : k == castleStep
+                          ? MountainStageState.current
+                          : MountainStageState.locked,
+                      text: '${firstStep + k + 1}',
                     ),
-                  ),
-                  Expanded(child: ListView(children: const [PuzzleHistoryWidget()])),
                 ],
-              )
-            : AnimatedList(
-                key: _listKey,
-                controller: puzzlesScrollController,
-                initialItemCount: _angles.length,
-                itemBuilder: buildItem,
+                milestone: beforeMilestone ? kMilestoneStep : kMountainStages - 1,
+                ribbon: beforeMilestone
+                    ? ('Etappenziel', '+$kMilestoneBonus Bonuspunkte')
+                    : ('Rang: ${progress.nextRank ?? progress.rank}', '+$kRankBonus Bonuspunkte'),
+                summit: 'Burg ${progress.castle + 1} · ${progress.rank}',
+                next: 'Burg ${progress.castle + 2}',
               ),
-      ),
-    );
-  }
-}
-
-Widget _buildMainListItem(
-  BuildContext context,
-  int index,
-  Animation<double> animation,
-  PuzzleAngle Function(int index) getAngle,
-) {
-  switch (index) {
-    case 0:
-      return const _PuzzleMenu();
-    case 1:
-      return Padding(
-        padding: Styles.horizontalBodyPadding,
-        child: Text(context.l10n.puzzleDesc, style: Styles.sectionTitle),
-      );
-    case 2:
-      return const DailyPuzzle();
-    case 3:
-      return PuzzleAnglePreview(
-        angle: const PuzzleTheme(PuzzleThemeKey.mix),
-        onTap: () {
-          Navigator.of(
-            context,
-          ).pushHidingTabBar(PuzzleScreen.buildRoute(angle: const PuzzleTheme(PuzzleThemeKey.mix)));
-        },
-      );
-    default:
-      final angle = getAngle(index);
-      return PuzzleAnglePreview(
-        angle: angle,
-        onTap: () {
-          Navigator.of(context).pushHidingTabBar(PuzzleScreen.buildRoute(angle: angle));
-        },
-      );
-  }
-}
-
-Widget _buildMainListRemovedItem(
-  PuzzleAngle angle,
-  BuildContext context,
-  Animation<double> animation,
-) {
-  return SizeTransition(
-    sizeFactor: animation,
-    child: PuzzleAnglePreview(angle: angle),
-  );
-}
-
-class const _PuzzleMenuListTile({
-  required final IconData icon,
-  required final String title,
-  required final String subtitle,
-  final String? badgeLabel,
-  final VoidCallback? onTap,
-  final bool enabled = true,
-}) extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      enabled: enabled,
-      leading: Badge(
-        backgroundColor: ColorScheme.of(context).secondary,
-        textStyle: TextStyle(
-          color: ColorScheme.of(context).onSecondary,
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
-        ),
-        isLabelVisible: badgeLabel != null,
-        label: (badgeLabel != null) ? Text(badgeLabel!) : null,
-        child: Icon(icon, color: ColorScheme.of(context).primary),
-      ),
-      title: Text(title, style: Styles.mainListTileTitle),
-      subtitle: Text(subtitle, maxLines: 3),
-      trailing: Theme.of(context).platform == TargetPlatform.iOS
-          ? const CupertinoListTileChevron()
-          : null,
-      onTap: onTap,
-    );
-  }
-}
-
-class const _PuzzleMenu() extends ConsumerWidget {
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isOnline = ref.watch(isDeviceOnlineProvider);
-    final authUser = ref.watch(authControllerProvider);
-
-    return ListSection(
-      hasLeading: true,
-      children: [
-        _PuzzleMenuListTile(
-          icon: PuzzleIcons.opening,
-          title: context.l10n.puzzlePuzzleThemes,
-          subtitle: context.l10n.mobilePuzzleThemesSubtitle,
-          onTap: () {
-            Navigator.of(context).push(PuzzleThemesScreen.buildRoute());
-          },
-        ),
-        _PuzzleMenuListTile(
-          enabled: isOnline,
-          icon: LichessIcons.streak,
-          title: 'Puzzle Streak',
-          badgeLabel: switch (ref.watch(savedStreakScoreProvider)) {
-            AsyncData(:final value?) => value.toString(),
-            _ => null,
-          },
-          subtitle:
-              context.l10n.puzzleStreakDescription.characters
-                  .takeWhile((c) => c != '.')
-                  .toString() +
-              (context.l10n.puzzleStreakDescription.contains('.') ? '.' : ''),
-          onTap: isOnline
-              ? () {
-                  Navigator.of(context).pushHidingTabBar(StreakScreen.buildRoute());
-                }
-              : null,
-        ),
-        _PuzzleMenuListTile(
-          enabled: isOnline,
-          icon: LichessIcons.storm,
-          title: 'Puzzle Storm',
-          subtitle: context.l10n.mobilePuzzleStormSubtitle,
-          onTap: isOnline
-              ? () {
-                  Navigator.of(context).pushHidingTabBar(StormScreen.buildRoute());
-                }
-              : null,
-        ),
-        if (authUser != null) ...[
-          _PuzzleMenuListTile(
-            icon: Icons.assessment_outlined,
-            title: context.l10n.puzzlePuzzleDashboard,
-            subtitle: context.l10n.puzzlePuzzleDashboardDescription,
-            enabled: isOnline,
-            onTap: isOnline
-                ? () => Navigator.of(context).push(PuzzleDashboardScreen.buildRoute())
-                : null,
-          ),
-          _PuzzleMenuListTile(
-            icon: Icons.history_outlined,
-            title: context.l10n.puzzleHistory,
-            subtitle: context.l10n.mobilePuzzleHistoryDescription,
-            enabled: isOnline,
-            onTap: isOnline
-                ? () => Navigator.of(context).pushHidingTabBar(PuzzleHistoryScreen.buildRoute())
-                : null,
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class const PuzzleHistoryWidget({final bool showHeader = true}) extends ConsumerWidget {
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final asyncData = ref.watch(puzzleRecentActivityProvider);
-    final isTablet = isTabletOrLarger(context);
-    return asyncData.when(
-      data: (recentActivity) {
-        if (recentActivity == null) {
-          return const SizedBox.shrink();
-        }
-        if (recentActivity.isEmpty) {
-          return ListSection(
-            header: showHeader ? Text(context.l10n.puzzleHistory) : null,
-            children: [
-              Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 8.0),
-                  child: Text(context.l10n.puzzleNoPuzzlesToShow),
-                ),
-              ),
-            ],
-          );
-        }
-
-        final maxItems = isTablet
-            ? _kNumberOfHistoryItemsOnTablet
-            : _kNumberOfHistoryItemsOnHandset;
-
-        return ListSection(
-          backgroundColor: Colors.transparent,
-          clipBehavior: Clip.none,
-          header: showHeader ? Text(context.l10n.puzzleHistory) : null,
-          onHeaderTap: showHeader
-              ? () => Navigator.of(context).push(PuzzleHistoryScreen.buildRoute())
-              : null,
-          children: [PuzzleHistoryPreview(recentActivity.take(maxItems).toIList(), maxRows: 5)],
-        );
-      },
-      error: (e, s) {
-        debugPrint('SEVERE: [PuzzleHistoryWidget] could not load puzzle history');
-        return const Padding(
-          padding: Styles.bodySectionPadding,
-          child: Text('Could not load Puzzle history.'),
-        );
-      },
-      loading: () => Shimmer(
-        child: ShimmerLoading(
-          isLoading: true,
-          child: ListSection.loading(itemsNumber: 5, header: true),
-        ),
-      ),
-    );
-  }
-}
-
-TextStyle _puzzlePreviewSubtitleStyle(BuildContext context) {
-  return TextStyle(
-    fontSize: 14.0,
-    color: DefaultTextStyle.of(context).style.color?.withValues(alpha: 0.6),
-  );
-}
-
-/// A widget that displays the daily puzzle.
-class const DailyPuzzle({super.key}) extends ConsumerWidget {
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isOnline = ref.watch(isDeviceOnlineProvider);
-    final puzzle = ref.watch(dailyPuzzleProvider);
-
-    return puzzle.when(
-      data: (data) {
-        final preview = PuzzlePreview.fromPuzzle(data);
-        return SmallBoardPreview(
-          orientation: preview.orientation,
-          fen: preview.initialFen,
-          lastMove: preview.initialMove,
-          description: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(context.l10n.puzzlePuzzleOfTheDay, style: Styles.boardPreviewTitle),
-                  Text(
-                    context.l10n.puzzlePlayedXTimes(data.puzzle.plays).localizeNumbers(),
-                    style: _puzzlePreviewSubtitleStyle(context),
-                  ),
-                ],
-              ),
-              Row(
-                children: [
-                  Icon(
-                    Icons.today,
-                    size: 32,
-                    color: context.lichessColors.brag.withValues(alpha: 0.7),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      data.puzzle.sideToMove == Side.white
-                          ? context.l10n.whitePlays
-                          : context.l10n.blackPlays,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: textShade(context, 0.8)),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          onTap: () {
-            if (!context.mounted) return;
-            Navigator.of(context).pushHidingTabBar(
-              PuzzleScreen.buildRoute(angle: const PuzzleTheme(PuzzleThemeKey.mix), puzzle: data),
-            );
-          },
-        );
-      },
-      loading: () => isOnline
-          ? const Shimmer(
-              child: ShimmerLoading(isLoading: true, child: SmallBoardPreview.loading()),
-            )
-          : const SizedBox.shrink(),
-      error: (error, _) {
-        return isOnline
-            ? const Padding(
-                padding: Styles.bodySectionPadding,
-                child: Text('Could not load the daily puzzle.'),
-              )
-            : const SizedBox.shrink();
-      },
-    );
-  }
-}
-
-/// A widget that displays a preview of a puzzle angle batch.
-class const PuzzleAnglePreview({
-  required final PuzzleAngle angle,
-  final VoidCallback? onTap,
-  super.key,
-}) extends ConsumerWidget {
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final puzzle = ref.watch(nextPuzzlePreviewProvider(angle));
-    final flatOpenings = ref.watch(flatOpeningsListProvider);
-    final isOnline = ref.watch(isDeviceOnlineProvider);
-    // Only useful offline: online the queue is refilled as puzzles are solved, so the number of
-    // puzzles left says nothing about what the user can still do.
-    final savedCount = ref.watch(savedBatchNbUnsolvedProvider(angle)).value ?? 0;
-
-    Widget buildPuzzlePreview(Puzzle? puzzle, {bool loading = false}) {
-      final preview = puzzle != null ? PuzzlePreview.fromPuzzle(puzzle) : null;
-
-      return loading
-          ? const Shimmer(
-              child: ShimmerLoading(isLoading: true, child: SmallBoardPreview.loading()),
-            )
-          : SwipeActions(
-              allowsFullSwipe: false,
-              endActions: [
-                if (angle != const PuzzleTheme(PuzzleThemeKey.mix))
-                  SwipeAction(
-                    icon: Icons.delete,
-                    onPressed: () async {
-                      final service = await ref.read(puzzleServiceProvider.future);
-                      if (context.mounted) {
-                        await service.deleteBatch(
-                          userId: ref.read(authControllerProvider)?.user.id,
-                          angle: angle,
-                        );
-                        ref.invalidate(savedBatchesProvider);
-                      }
-                    },
-                    backgroundColor: context.lichessColors.red,
-                    foregroundColor: Colors.white,
-                    label: context.l10n.delete,
-                  ),
-              ],
-              child: SmallBoardPreview(
-                orientation: preview?.orientation ?? Side.white,
-                fen: preview?.initialFen ?? kEmptyFEN,
-                lastMove: preview?.initialMove,
-                description: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            ),
+            SchachPanel(
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: switch (angle) {
-                        PuzzleTheme(:final themeKey) => [
-                          Text(
-                            themeKey.l10n(context.l10n).name,
-                            style: Styles.boardPreviewTitle,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          Text(
-                            themeKey.l10n(context.l10n).description,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              height: 1.2,
-                              fontSize: 12.0,
-                              color: DefaultTextStyle.of(context).style.color
-                                  ?.withValues(alpha: 0.6),
-                            ),
-                          ),
-                        ],
-                        PuzzleOpening(key: final openingKey) => [
-                          Text(
-                            flatOpenings.value
-                                    ?.firstWhere(
-                                      (o) => o.key == openingKey,
-                                      orElse: () => (
-                                        key: openingKey,
-                                        name: openingKey.replaceAll('_', ''),
-                                        count: 0,
-                                      ),
-                                    )
-                                    .name ??
-                                openingKey.replaceAll('_', ' '),
-                            style: Styles.boardPreviewTitle,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      },
-                    ),
-                    Row(
-                      children: [
-                        Icon(
-                          switch (angle) {
-                            PuzzleTheme(:final themeKey) => themeKey.icon,
-                            PuzzleOpening() => PuzzleIcons.opening,
-                          },
-                          size: 34,
-                          color: DefaultTextStyle.of(context).style.color?.withValues(alpha: 0.6),
+                    PointsCounter(points: progress.points, gained: progress.lastPoints),
+                    const SizedBox(width: 6),
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 3),
+                      child: Text(
+                        'Punkte',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: SchachColors.textSecondary,
                         ),
-                        const SizedBox(width: 8),
-                        if (puzzle != null)
-                          Flexible(
-                            child: Column(
-                              mainAxisSize: .min,
-                              crossAxisAlignment: .start,
-                              children: [
-                                Text(
-                                  puzzle.puzzle.sideToMove == Side.white
-                                      ? context.l10n.whitePlays
-                                      : context.l10n.blackPlays,
-                                  style: TextStyle(color: textShade(context, 0.9)),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                if (!isOnline && savedCount > 0)
-                                  Text(
-                                    '$savedCount',
-                                    style: TextStyle(
-                                      fontSize: Theme.of(context).textTheme.bodySmall?.fontSize,
-                                      color: textShade(context, Styles.subtitleOpacity),
-                                    ),
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                              ],
-                            ),
-                          )
-                        else
-                          Flexible(
-                            child: Text(
-                              isOnline
-                                  // The queue is only refilled when a puzzle is opened, so an empty
-                                  // one online is not a dead end.
-                                  ? 'Tap to fetch new puzzles.'
-                                  : 'No puzzles available, please go online to fetch them.',
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 3),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Symbols.local_fire_department_rounded,
+                            fill: 1,
+                            size: 18,
+                            color: SchachColors.orange,
+                          ),
+                          Text(
+                            '${progress.currentStreak(now)}',
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                              color: SchachColors.orange,
                             ),
                           ),
-                      ],
+                        ],
+                      ),
+                    ),
+                    const Spacer(),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 3),
+                      child: Text(
+                        'Tagesziel $todaySolved / ${progress.dailyGoal}',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: SchachColors.textSecondary,
+                        ),
+                      ),
                     ),
                   ],
                 ),
-                // Tappable even with an empty queue: the puzzle screen is what fetches new puzzles.
-                onTap: onTap,
-              ),
-            );
-    }
-
-    return switch (puzzle) {
-      AsyncData(:final value) => buildPuzzlePreview(value),
-      // A storage failure leaves nothing to preview, but the angle can still be opened.
-      AsyncError() => buildPuzzlePreview(null),
-      _ => buildPuzzlePreview(null, loading: true),
-    };
+                const SizedBox(height: 12),
+                SchachProgressBar(value: todaySolved / progress.dailyGoal),
+                const SizedBox(height: 8),
+                Text(
+                  'Noch ${progress.puzzlesToNextStep} Rätsel bis Stufe '
+                  '${progress.step + 1} · ca. 30 Punkte je Rätsel, Bonus für Tempo, Serie und '
+                  'schwere Rätsel',
+                  style: const TextStyle(fontSize: 13, color: SchachColors.textSecondary),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    SchachSquareButton(
+                      icon: LichessIcons.storm,
+                      label: 'Storm',
+                      onPressed: isOnline
+                          ? () => Navigator.of(context).pushHidingTabBar(StormScreen.buildRoute())
+                          : null,
+                    ),
+                    const SizedBox(width: 10),
+                    SchachSquareButton(
+                      icon: Symbols.local_fire_department_rounded,
+                      label: 'Streak',
+                      onPressed: isOnline
+                          ? () => Navigator.of(context).pushHidingTabBar(StreakScreen.buildRoute())
+                          : null,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: SchachBigButton(
+                        label: 'Rätsel lösen',
+                        fontSize: 21,
+                        height: 54,
+                        onPressed: () => Navigator.of(context).pushHidingTabBar(
+                          PuzzleScreen.buildRoute(angle: const PuzzleTheme(PuzzleThemeKey.mix)),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
+}
+
+/// The puzzle points, counting up to a new value with a "+38" that rises and fades, and a short
+/// glow: the subtle animation chosen for the points of a solved puzzle.
+class const PointsCounter({required final int points, required final int gained, super.key})
+    extends StatefulWidget {
+  @override
+  State<PointsCounter> createState() => _PointsCounterState();
+}
+
+class _PointsCounterState() extends State<PointsCounter> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  );
+  late int _from = widget.points;
+  int _gain = 0;
+
+  @override
+  void didUpdateWidget(PointsCounter oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.points > oldWidget.points) {
+      _from = oldWidget.points;
+      _gain = widget.points - oldWidget.points;
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _controller.value = 1;
+      } else {
+        _controller.forward(from: 0);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final t = _controller.value;
+        final count = Curves.easeOut.transform((t / 0.7).clamp(0.0, 1.0));
+        final shown = _controller.isAnimating
+            ? (_from + (widget.points - _from) * count).round()
+            : widget.points;
+        // The glow comes up with the count and fades at the end.
+        final glow = _controller.isAnimating ? (t < 0.5 ? t * 2 : (1 - t) * 2) : 0.0;
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Text(
+              formatPoints(shown),
+              style: TextStyle(
+                fontSize: 30,
+                fontWeight: FontWeight.w800,
+                height: 1.1,
+                color: SchachColors.text,
+                shadows: [
+                  if (glow > 0)
+                    Shadow(
+                      color: SchachColors.greenLight.withValues(alpha: 0.8 * glow),
+                      blurRadius: 14,
+                    ),
+                ],
+              ),
+            ),
+            if (_controller.isAnimating && _gain > 0)
+              Positioned(
+                right: -36,
+                top: -10 - 14 * Curves.easeOut.transform(t),
+                child: Opacity(
+                  opacity: t < 0.75 ? 1 : (1 - t) * 4,
+                  child: Text(
+                    '+$_gain',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: SchachColors.greenLight,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Points with a dot between thousands, as written in German: 5.542.
+String formatPoints(int points) {
+  final digits = points.toString();
+  final buffer = StringBuffer();
+  for (var k = 0; k < digits.length; k++) {
+    if (k > 0 && (digits.length - k) % 3 == 0) buffer.write('.');
+    buffer.write(digits[k]);
+  }
+  return buffer.toString();
 }

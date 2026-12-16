@@ -11,10 +11,20 @@ part 'schach_progress.g.dart';
 /// Number of solved puzzles that make one step of the mountain path.
 const kPuzzlesPerStep = 5;
 
-/// Number of steps between two ranks (milestones) of the mountain path.
-const kStepsPerRank = 4;
+/// Number of steps on the way to one castle of the mountain path. Reaching the castle gives the
+/// next rank.
+const kStepsPerRank = 8;
 
-/// The ranks reached on the mountain path, one every [kStepsPerRank] steps.
+/// The step of each castle way (from 0) that is a milestone with [kMilestoneBonus] points.
+const kMilestoneStep = 5;
+
+/// Bonus points for completing the milestone step of a castle way.
+const kMilestoneBonus = 50;
+
+/// Bonus points for reaching a castle, and with it the next rank.
+const kRankBonus = 100;
+
+/// The ranks reached on the mountain path, one per castle.
 const kSchachRanks = [
   'Bauer',
   'Knappe',
@@ -27,8 +37,9 @@ const kSchachRanks = [
   'Großmeister',
 ];
 
-/// Points won for a solved puzzle, as shown by the "+38" animation.
-typedef PuzzlePoints = ({int total, int base, int bonus});
+/// Points won for a solved puzzle, as shown by the "+38" animation. [milestone] is the bonus for a
+/// milestone or a castle reached with this puzzle, also counted in [total].
+typedef PuzzlePoints = ({int total, int base, int bonus, int milestone});
 
 /// Computes the points of a solved puzzle: a base value of 30 to 40 that grows with the difficulty
 /// of the puzzle compared to the player's rating, plus a few points for a quick solution, about 10
@@ -42,7 +53,7 @@ PuzzlePoints computePuzzlePoints({
   required Duration? solveTime,
   required int successRun,
 }) {
-  if (!win) return (total: 0, base: 0, bonus: 0);
+  if (!win) return (total: 0, base: 0, bonus: 0, milestone: 0);
   final diff = puzzleRating - (playerRating ?? 1500);
   final base = 30 + ((diff + 300) / 60).round().clamp(0, 10);
   final tempo = switch (solveTime?.inSeconds) {
@@ -55,7 +66,7 @@ PuzzlePoints computePuzzlePoints({
   final series = successRun >= 2 ? 10 : 0;
   final hard = diff >= 200 ? 8 : (diff >= 100 ? 4 : 0);
   final bonus = tempo + series + hard;
-  return (total: base + bonus, base: base, bonus: bonus);
+  return (total: base + bonus, base: base, bonus: bonus, milestone: 0);
 }
 
 final schachProgressProvider = NotifierProvider<SchachProgressNotifier, SchachProgress>(
@@ -106,6 +117,15 @@ class SchachProgressNotifier()
       return points;
     }
     final yesterday = schachDay((now ?? DateTime.now()).subtract(const Duration(days: 1)));
+    final solved = current.solved + 1;
+    // A step is completed with every kPuzzlesPerStep-th puzzle.
+    final completedStep = solved % kPuzzlesPerStep == 0 ? solved ~/ kPuzzlesPerStep - 1 : null;
+    final milestone = switch (completedStep) {
+      final s? when s % kStepsPerRank == kStepsPerRank - 1 => kRankBonus,
+      final s? when s % kStepsPerRank == kMilestoneStep => kMilestoneBonus,
+      _ => 0,
+    };
+    final total = points.total + milestone;
     final streak = current.lastSolvedDay == today
         ? current.streakDays
         : current.lastSolvedDay == yesterday
@@ -113,16 +133,16 @@ class SchachProgressNotifier()
         : 1;
     await save(
       current.copyWith(
-        points: current.points + points.total,
-        solved: current.solved + 1,
+        points: current.points + total,
+        solved: solved,
         todaySolved: current.todaySolved + 1,
         successRun: current.successRun + 1,
         streakDays: streak,
         lastSolvedDay: today,
-        lastPoints: points.total,
+        lastPoints: total,
       ),
     );
-    return points;
+    return (total: total, base: points.base, bonus: points.bonus, milestone: milestone);
   }
 
   Future<void> setDailyGoal(int goal) => save(state.copyWith(dailyGoal: goal));
@@ -187,12 +207,18 @@ sealed class const SchachProgress._() with _$SchachProgress implements Serializa
   /// The number of puzzles still to solve to reach the next step.
   int get puzzlesToNextStep => kPuzzlesPerStep - solved % kPuzzlesPerStep;
 
-  /// The current rank, reached every [kStepsPerRank] steps.
-  String get rank => kSchachRanks[math.min((step - 1) ~/ kStepsPerRank, kSchachRanks.length - 1)];
+  /// The castle way of the current step, from 0.
+  int get castle => (step - 1) ~/ kStepsPerRank;
 
-  /// The next rank, or null at the last one.
+  /// The current step on the way to the castle, from 0 to [kStepsPerRank] - 1.
+  int get castleStep => (step - 1) % kStepsPerRank;
+
+  /// The current rank, one per castle reached.
+  String get rank => kSchachRanks[math.min(castle, kSchachRanks.length - 1)];
+
+  /// The next rank, given when the castle is reached, or null at the last one.
   String? get nextRank {
-    final next = (step - 1) ~/ kStepsPerRank + 1;
+    final next = castle + 1;
     return next < kSchachRanks.length ? kSchachRanks[next] : null;
   }
 }

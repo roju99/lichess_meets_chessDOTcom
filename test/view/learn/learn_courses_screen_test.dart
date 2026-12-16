@@ -10,7 +10,7 @@ import '../../test_helpers.dart';
 import '../../test_provider_scope.dart';
 
 void main() {
-  group('Learn tab', () {
+  group('Learn courses', () {
     testWidgets('shows the studies when the server is up', (tester) async {
       final app = await makeTestProviderScope(
         tester,
@@ -33,6 +33,8 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Learn'));
+      await tester.pump();
+      await tester.tap(find.text('Kurse'));
       await tester.pumpAndSettle();
 
       expect(find.text('Coordinate training'), findsOneWidget);
@@ -56,6 +58,8 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Learn'));
+      await tester.pump();
+      await tester.tap(find.text('Kurse'));
       await tester.pumpAndSettle();
 
       expect(find.byType(ServerOutageDisplay), findsOneWidget);
@@ -73,6 +77,8 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Learn'));
+      await tester.pump();
+      await tester.tap(find.text('Kurse'));
       await tester.pumpAndSettle();
 
       expect(find.text('Study'), findsOneWidget);
@@ -99,6 +105,8 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Learn'));
+      await tester.pump();
+      await tester.tap(find.text('Kurse'));
       await tester.pumpAndSettle();
 
       expect(find.byType(ServerOutageDisplay), findsOneWidget);

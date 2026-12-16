@@ -17,6 +17,7 @@ import 'package:lichess_mobile/src/model/puzzle/puzzle_providers.dart';
 import 'package:lichess_mobile/src/model/puzzle/puzzle_queue_filler.dart';
 import 'package:lichess_mobile/src/model/puzzle/puzzle_repository.dart';
 import 'package:lichess_mobile/src/model/puzzle/puzzle_session.dart';
+import 'package:lichess_mobile/src/model/schach/schach_progress.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/service/move_feedback.dart';
 import 'package:lichess_mobile/src/service/puzzle_service.dart';
@@ -38,6 +39,9 @@ class PuzzleController(final PuzzleContext initialContext) extends Notifier<Puzz
 
   late Branch _gameTree;
   Timer? _firstMoveTimer;
+
+  /// When the player could start solving the current puzzle, for the tempo bonus of the points.
+  DateTime? _playStart;
   Timer? _viewSolutionTimer;
   IList<PuzzleId>? _replayRemaining;
 
@@ -295,6 +299,18 @@ class PuzzleController(final PuzzleContext initialContext) extends Notifier<Puzz
           )
           .addAttempt(state.puzzle.puzzle.id, win: result == PuzzleResult.win);
 
+      final playStart = _playStart;
+      final earned = await ref
+          .read(schachProgressProvider.notifier)
+          .recordPuzzle(
+            win: result == PuzzleResult.win,
+            puzzleRating: state.puzzle.puzzle.rating,
+            playerRating: state.glicko?.rating.round(),
+            solveTime: playStart == null ? null : DateTime.now().difference(playStart),
+          );
+      if (!ref.mounted) return;
+      state = state.copyWith(earnedPoints: earned);
+
       final currentPuzzle = state.puzzle.puzzle;
       final PuzzleContext? next;
       if (initialContext.replayRemaining != null) {
@@ -378,6 +394,7 @@ class PuzzleController(final PuzzleContext initialContext) extends Notifier<Puzz
         soundService.play(Sound.move);
       }
     }
+    if (firstMove) _playStart = DateTime.now();
     state = state.copyWith(
       mode: firstMove ? PuzzleMode.play : state.mode,
       currentPath: path,
@@ -476,6 +493,9 @@ sealed class const PuzzleState._() with _$PuzzleState {
     required bool isChangingDifficulty,
     required bool shouldBlinkNextArrow,
     PuzzleContext? nextContext,
+
+    /// The points of the app's mountain path won with this puzzle, once its result is known.
+    PuzzlePoints? earnedPoints,
   }) = _PuzzleState;
 
   Position get currentPosition => node.position;

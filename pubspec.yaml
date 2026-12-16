@@ -120,6 +120,7 @@ flutter:
     - assets/images/practice/
     - assets/images/board-glyphs/
     - assets/images/review/
+    - assets/images/mountain/
     - assets/schach/
     - assets/sounds/futuristic/
     - assets/sounds/lisp/

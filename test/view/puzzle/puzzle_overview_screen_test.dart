@@ -17,8 +17,8 @@ import 'package:lichess_mobile/src/model/puzzle/puzzle_theme.dart';
 import 'package:lichess_mobile/src/model/puzzle/streak_storage.dart';
 import 'package:lichess_mobile/src/network/connectivity.dart';
 import 'package:lichess_mobile/src/network/http.dart';
+import 'package:lichess_mobile/src/view/puzzle/puzzle_overview_screen.dart';
 import 'package:lichess_mobile/src/view/puzzle/puzzle_screen.dart';
-import 'package:lichess_mobile/src/view/puzzle/puzzle_tab_screen.dart';
 import 'package:lichess_mobile/src/widgets/settings.dart';
 import 'package:lichess_mobile/src/widgets/swipe_actions.dart';
 import 'package:material_ui/material_ui.dart';
@@ -58,7 +58,7 @@ void main() {
 
     final app = await makeTestProviderScopeApp(
       tester,
-      home: const PuzzleTabScreen(),
+      home: const PuzzleOverviewScreen(),
       overrides: {
         puzzleBatchStorageProvider: puzzleBatchStorageProvider.overrideWith(
           (ref) => mockBatchStorage,
@@ -90,7 +90,7 @@ void main() {
         .thenAnswer((_) async => IList(const []));
     final app = await makeTestProviderScopeApp(
       tester,
-      home: const PuzzleTabScreen(),
+      home: const PuzzleOverviewScreen(),
       overrides: {
         puzzleBatchStorageProvider: puzzleBatchStorageProvider.overrideWith(
           (ref) => mockBatchStorage,
@@ -122,7 +122,7 @@ void main() {
         .thenThrow(const FormatException('cannot fetch puzzles'));
     final app = await makeTestProviderScopeApp(
       tester,
-      home: const PuzzleTabScreen(),
+      home: const PuzzleOverviewScreen(),
       overrides: {
         puzzleBatchStorageProvider: puzzleBatchStorageProvider.overrideWith(
           (ref) => mockBatchStorage,
@@ -154,7 +154,7 @@ void main() {
         .thenAnswer((_) async => IList(const []));
     final app = await makeTestProviderScopeApp(
       tester,
-      home: const PuzzleTabScreen(),
+      home: const PuzzleOverviewScreen(),
       overrides: {
         puzzleBatchStorageProvider: puzzleBatchStorageProvider.overrideWith(
           (ref) => mockBatchStorage,
@@ -188,7 +188,7 @@ void main() {
 
       final app = await makeTestProviderScopeApp(
         tester,
-        home: const PuzzleTabScreen(),
+        home: const PuzzleOverviewScreen(),
         overrides: {
           puzzleBatchStorageProvider: puzzleBatchStorageProvider.overrideWith(
             (ref) => mockBatchStorage,
@@ -240,7 +240,7 @@ void main() {
 
       final app = await makeTestProviderScopeApp(
         tester,
-        home: const PuzzleTabScreen(),
+        home: const PuzzleOverviewScreen(),
         overrides: {
           puzzleBatchStorageProvider: puzzleBatchStorageProvider.overrideWith(
             (ref) => mockBatchStorage,
@@ -280,7 +280,7 @@ void main() {
 
       final app = await makeTestProviderScopeApp(
         tester,
-        home: const PuzzleTabScreen(),
+        home: const PuzzleOverviewScreen(),
         overrides: {
           puzzleBatchStorageProvider: puzzleBatchStorageProvider.overrideWith(
             (ref) => mockBatchStorage,
@@ -319,7 +319,7 @@ void main() {
 
       final app = await makeTestProviderScopeApp(
         tester,
-        home: const PuzzleTabScreen(),
+        home: const PuzzleOverviewScreen(),
         overrides: {
           puzzleBatchStorageProvider: puzzleBatchStorageProvider.overrideWith(
             (ref) => mockBatchStorage,
@@ -361,7 +361,7 @@ void main() {
 
       final app = await makeTestProviderScopeApp(
         tester,
-        home: const PuzzleTabScreen(),
+        home: const PuzzleOverviewScreen(),
         overrides: {
           httpClientFactoryProvider: httpClientFactoryProvider.overrideWith((ref) {
             return FakeHttpClientFactory(() => mockClient);
@@ -441,7 +441,7 @@ void main() {
 
       final app = await makeTestProviderScopeApp(
         tester,
-        home: const PuzzleTabScreen(),
+        home: const PuzzleOverviewScreen(),
         overrides: {
           databaseProvider: databaseProvider.overrideWith((ref) {
             ref.onDispose(testDb.close);
@@ -504,7 +504,7 @@ void main() {
 
       final app = await makeTestProviderScopeApp(
         tester,
-        home: const PuzzleTabScreen(),
+        home: const PuzzleOverviewScreen(),
         overrides: {
           databaseProvider: databaseProvider.overrideWith((ref) {
             ref.onDispose(testDb.close);
@@ -580,7 +580,7 @@ void main() {
 
     final app = await makeTestProviderScopeApp(
       tester,
-      home: const PuzzleTabScreen(),
+      home: const PuzzleOverviewScreen(),
       overrides: {
         databaseProvider: databaseProvider.overrideWith((ref) {
           ref.onDispose(testDb.close);
@@ -600,7 +600,7 @@ void main() {
     // the tab preview synced the queue once, up to the server cap
     expect(nbBatchReq, equals(1));
 
-    final container = ProviderScope.containerOf(tester.element(find.byType(PuzzleTabScreen)));
+    final container = ProviderScope.containerOf(tester.element(find.byType(PuzzleOverviewScreen)));
     Future<int> queueLength() async {
       final storage = await container.read(puzzleBatchStorageProvider.future);
       final data = await storage.fetch(userId: fakeAuthUser.user.id);
