@@ -92,10 +92,13 @@ jobs:
           echo "build=$build" >> "$GITHUB_OUTPUT"
           echo "tag=v$name-build.$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
 
+      # Ohne Firebase (lib/main_fdroid.dart): keine Absturzberichte und Push-Nachrichten an das
+      # Firebase-Projekt von Lichess, das zur eigenen App-ID ohnehin nicht passt.
       # Nur arm64 (z.B. Pixel 9 Pro XL und praktisch alle aktuellen Handys): deutlich kleinere APK.
       - name: Release-APK bauen
         run: >
           flutter build apk --release
+          --target lib/main_fdroid.dart
           --target-platform android-arm64
           --build-name "${{ steps.version.outputs.name }}"
           --build-number "${{ steps.version.outputs.build }}"

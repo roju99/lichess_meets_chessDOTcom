@@ -8,7 +8,7 @@
         android:largeScreens="true"
         android:xlargeScreens="true"/>
     <application
-        android:label="Lichess"
+        android:label="Schach"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -19,6 +19,10 @@
             android:resource="@drawable/ic_stat_lichess_notification" />
         <meta-data
             android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
+        <!-- Fork: no crash reports to the Firebase project of Lichess. -->
+        <meta-data
+            android:name="firebase_crashlytics_collection_enabled"
             android:value="false" />
         <meta-data
             android:name="firebase_analytics_collection_enabled"

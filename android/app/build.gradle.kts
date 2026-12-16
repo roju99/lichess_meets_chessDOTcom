@@ -36,7 +36,8 @@ android {
     defaultConfig {
         // Flag required by flutter_local_notifications package
         multiDexEnabled = true
-        applicationId = "org.lichess.mobileV2"
+        // Own app ID, so that the app installs next to the official Lichess app.
+        applicationId = "de.roju99.schach"
         minSdk = 26
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
