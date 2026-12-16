@@ -100,8 +100,9 @@ jobs:
 
       - name: Signatur pruefen
         run: |
+          set -euo pipefail
           apksigner="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
-          "$apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | grep -E 'Signer #1 certificate (DN|SHA-256)'
+          "$apksigner" verify --verbose --print-certs build/app/outputs/flutter-apk/app-release.apk
 
       - name: APK umbenennen
         run: mv build/app/outputs/flutter-apk/app-release.apk "lichess-meets-chess-${{ steps.version.outputs.tag }}.apk"
