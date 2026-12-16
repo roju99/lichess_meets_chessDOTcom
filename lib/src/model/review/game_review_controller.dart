@@ -170,7 +170,11 @@ class GameReviewController(final BaseGame game) extends Notifier<GameReviewState
               moves: classified,
             )
           : null;
-      return (accuracy: acc, counts: IMap(counts), phases: IMap(byPhase), rating: rating);
+      // Shown on the chess.com scale, which the players of the app know.
+      final shownAccuracy = acc != null
+          ? model.chessComAccuracy(side: side, accuracy: acc, cps: cps, moves: classified)
+          : null;
+      return (accuracy: shownAccuracy, counts: IMap(counts), phases: IMap(byPhase), rating: rating);
     }
 
     final review = (

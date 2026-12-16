@@ -138,8 +138,8 @@ class const GameReviewScreen({
             const Padding(
               padding: EdgeInsets.only(top: 4, bottom: 8),
               child: Text(
-                'Spielbewertung: grobe Schätzung aus Genauigkeit und Fehlern dieser einen Partie, '
-                'meist innerhalb von ±400 Punkten.',
+                'Spielbewertung: Leistung dieser einen Partie auf chess.com-Skala, grob geschätzt '
+                '(im Mittel ca. 320 Punkte neben der echten Wertung).',
                 style: _kCaption,
               ),
             ),

@@ -466,7 +466,8 @@ List<ClassifiedMove> classifyMoves({
     if ((lab == MoveClass.good || lab == MoveClass.inaccuracy) && loss < 0.10 && !pre.isCheck) {
       final lastTo = i > 0 ? moves[i - 1].to : null;
       final kind = _threatKind(pre, mv, mover, lastTo);
-      if (kind != null) {
+      // Since v3, only sacrifices and mate threats, no more forks.
+      if (kind == _Threat.sacrifice || kind == _Threat.mateThreat) {
         final topKind = topMove is NormalMove ? _threatKind(pre, topMove, mover, lastTo) : null;
         if (kind != topKind) lab = MoveClass.tricky;
       }
