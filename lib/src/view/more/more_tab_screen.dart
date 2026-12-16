@@ -1,38 +1,37 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:dartchess/dartchess.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lichess_mobile/src/model/account/account_repository.dart';
-import 'package:lichess_mobile/src/model/analysis/analysis_controller.dart';
 import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
-import 'package:lichess_mobile/src/model/board_editor/board_vision.dart';
-import 'package:lichess_mobile/src/model/common/chess.dart';
-import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/model/message/message_repository.dart';
+import 'package:lichess_mobile/src/model/schach/web_account.dart';
 import 'package:lichess_mobile/src/model/team/team_providers.dart';
 import 'package:lichess_mobile/src/network/connectivity.dart';
+import 'package:lichess_mobile/src/styles/lichess_icons.dart';
 import 'package:lichess_mobile/src/styles/styles.dart';
 import 'package:lichess_mobile/src/tab_navigation.dart';
 import 'package:lichess_mobile/src/utils/l10n_context.dart';
 import 'package:lichess_mobile/src/view/account/account_menu.dart';
 import 'package:lichess_mobile/src/view/account/profile_screen.dart';
-import 'package:lichess_mobile/src/view/analysis/analysis_screen.dart';
-import 'package:lichess_mobile/src/view/board_editor/board_editor_screen.dart';
-import 'package:lichess_mobile/src/view/board_editor/board_from_image.dart';
 import 'package:lichess_mobile/src/view/clock/clock_tool_screen.dart';
-import 'package:lichess_mobile/src/view/explorer/opening_explorer_screen.dart';
 import 'package:lichess_mobile/src/view/message/contacts_screen.dart';
-import 'package:lichess_mobile/src/view/more/import_pgn_screen.dart';
 import 'package:lichess_mobile/src/view/relation/friend_screen.dart';
+import 'package:lichess_mobile/src/view/settings/design_settings_screen.dart';
 import 'package:lichess_mobile/src/view/settings/settings_screen.dart';
 import 'package:lichess_mobile/src/view/team/team_updates_screen.dart';
+import 'package:lichess_mobile/src/view/tournament/tournament_list_screen.dart';
 import 'package:lichess_mobile/src/view/user/player_screen.dart';
+import 'package:lichess_mobile/src/view/user/user_screen.dart';
+import 'package:lichess_mobile/src/view/watch/watch_tab_screen.dart';
+import 'package:lichess_mobile/src/view/web/lichess_web_screen.dart';
 import 'package:lichess_mobile/src/widgets/list.dart';
 import 'package:lichess_mobile/src/widgets/misc.dart';
 import 'package:lichess_mobile/src/widgets/platform.dart';
+import 'package:lichess_mobile/src/widgets/schach_panel.dart';
 import 'package:lichess_mobile/src/widgets/settings.dart';
 import 'package:lichess_mobile/src/widgets/user.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 
 class const MoreTabScreen({super.key}) extends ConsumerWidget {
   @override
@@ -46,12 +45,7 @@ class const MoreTabScreen({super.key}) extends ConsumerWidget {
       },
       child: PlatformScaffold(
         appBar: PlatformAppBar(
-          title: Theme.of(context).platform == TargetPlatform.iOS
-              ? AppBarLichessTitle(
-                  iconSize:
-                      CupertinoTheme.of(context).textTheme.navLargeTitleTextStyle.fontSize ?? 34,
-                )
-              : const AppBarLichessTitle(),
+          title: Text(context.l10n.more),
           centerTitle: false,
           actions: const [AccountMenuButton()],
         ),
@@ -65,99 +59,60 @@ class const _Body() extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isOnline = ref.watch(isDeviceOnlineProvider);
-    final authUser = ref.watch(authControllerProvider);
 
     return ListTileTheme.merge(
       iconColor: Theme.of(context).colorScheme.primary,
       child: ListView(
         controller: moreScrollController,
         children: [
+          const _AccountSection(),
           ListSection(
-            header: SettingsSectionTitle(context.l10n.tools),
+            header: const SettingsSectionTitle('Spielen & Schauen'),
             hasLeading: true,
             children: [
               ListTile(
-                leading: const Icon(Icons.upload_file_outlined),
-                trailing: Theme.of(context).platform == TargetPlatform.iOS
-                    ? const CupertinoListTileChevron()
-                    : null,
-                title: Text(context.l10n.importPgn),
-                onTap: () => Navigator.of(context).push(ImportPgnScreen.buildRoute()),
-              ),
-              ListTile(
-                leading: const Icon(Icons.biotech_outlined),
-                trailing: Theme.of(context).platform == TargetPlatform.iOS
-                    ? const CupertinoListTileChevron()
-                    : null,
-                title: Text(context.l10n.analysis),
-                onTap: () => Navigator.of(context).pushHidingTabBar(
-                  AnalysisScreen.buildRoute(
-                    const AnalysisOptions.standalone(variant: Variant.standard),
-                  ),
+                leading: const SchachIconBadge(
+                  icon: LichessIcons.tournament_cup,
+                  color: SchachBadgeColors.yellow,
                 ),
-              ),
-              ListTile(
-                leading: const Icon(Icons.explore_outlined),
                 trailing: Theme.of(context).platform == TargetPlatform.iOS
                     ? const CupertinoListTileChevron()
                     : null,
-                title: Text(context.l10n.openingExplorer),
+                title: Text(context.l10n.arenaArenaTournaments),
                 enabled: isOnline,
-                onTap: () {
-                  Navigator.of(context).pushHidingTabBar(
-                    OpeningExplorerScreen.buildRoute(
-                      const AnalysisOptions.pgn(
-                        id: StringId('standalone_opening_explorer'),
-                        orientation: Side.white,
-                        pgn: '',
-                        isComputerAnalysisAllowed: false,
-                        variant: Variant.standard,
-                      ),
-                    ),
-                  );
-                },
+                onTap: () => Navigator.of(context).push(TournamentListScreen.buildRoute()),
               ),
               ListTile(
-                leading: const Icon(Icons.edit_outlined),
-                trailing: Theme.of(context).platform == TargetPlatform.iOS
-                    ? const CupertinoListTileChevron()
-                    : null,
-                title: Text(context.l10n.boardEditor),
-                onTap: () => Navigator.of(context).pushHidingTabBar(
-                  BoardEditorScreen.buildRoute((
-                    initialVariant: Variant.standard,
-                    initialFen: null,
-                    initialOrientation: null,
-                  )),
+                leading: const SchachIconBadge(
+                  icon: Icons.live_tv_outlined,
+                  color: SchachBadgeColors.red,
                 ),
-              ),
-              ListTile(
-                leading: const Icon(Icons.document_scanner_outlined),
                 trailing: Theme.of(context).platform == TargetPlatform.iOS
                     ? const CupertinoListTileChevron()
                     : null,
-                title: const Text('Scan a board'),
-                onTap: () async {
-                  // The reader is only kept for the scan, so that its model does not stay in memory
-                  // for as long as this tab lives.
-                  final readerSubscription = ref.listenManual(boardReaderProvider, (_, _) {});
-                  try {
-                    final board = await showBoardFromImageSheet(context, readerSubscription.read());
-                    if (board == null || !context.mounted) return;
-                    Navigator.of(context).pushHidingTabBar(
-                      BoardEditorScreen.buildRoute((
-                        initialVariant: Variant.standard,
-                        initialFen: '${board.placement} w KQkq - 0 1',
-                        initialOrientation: board.orientation,
-                      )),
-                    );
-                  } finally {
-                    readerSubscription.close();
-                  }
+                title: Text(context.l10n.watch),
+                subtitle: const Text('TV, Übertragungen, Streamer'),
+                onTap: () => Navigator.of(context).push(WatchTabScreen.buildRoute()),
+              ),
+              ListTile(
+                leading: const SchachIconBadge(
+                  icon: Icons.groups_3_outlined,
+                  color: SchachBadgeColors.teal,
+                ),
+                title: Text(context.l10n.players),
+                enabled: isOnline,
+                trailing: Theme.of(context).platform == TargetPlatform.iOS
+                    ? const CupertinoListTileChevron()
+                    : null,
+                onTap: () {
+                  Navigator.of(context).push(PlayerScreen.buildRoute());
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.alarm_outlined),
+                leading: const SchachIconBadge(
+                  icon: Icons.alarm_outlined,
+                  color: SchachBadgeColors.orange,
+                ),
                 trailing: Theme.of(context).platform == TargetPlatform.iOS
                     ? const CupertinoListTileChevron()
                     : null,
@@ -169,39 +124,36 @@ class const _Body() extends ConsumerWidget {
             ],
           ),
           ListSection(
-            header: SettingsSectionTitle(context.l10n.community),
+            header: const SettingsSectionTitle('App'),
             hasLeading: true,
             children: [
               ListTile(
-                leading: const Icon(Icons.groups_3_outlined),
-                title: Text(context.l10n.players),
-                enabled: isOnline,
+                leading: const SchachIconBadge(
+                  icon: Icons.brush_outlined,
+                  color: SchachBadgeColors.purple,
+                ),
+                title: const Text('Design'),
+                subtitle: const Text('Brett, Figuren, Farben'),
+                trailing: Theme.of(context).platform == TargetPlatform.iOS
+                    ? const CupertinoListTileChevron()
+                    : null,
+                onTap: () => Navigator.of(context).push(DesignSettingsScreen.buildRoute()),
+              ),
+              ListTile(
+                leading: const SchachIconBadge(
+                  icon: Icons.settings_outlined,
+                  color: SchachBadgeColors.grey,
+                ),
+                title: Text(context.l10n.settingsSettings),
+                subtitle: const Text('Töne, Partie, Konto'),
                 trailing: Theme.of(context).platform == TargetPlatform.iOS
                     ? const CupertinoListTileChevron()
                     : null,
                 onTap: () {
-                  Navigator.of(context).push(PlayerScreen.buildRoute());
+                  Navigator.of(context).push(SettingsScreen.buildRoute());
                 },
               ),
-              if (authUser != null)
-                ListTile(
-                  leading: const Icon(Icons.people_outline),
-                  title: Text(context.l10n.friends),
-                  enabled: isOnline,
-                  trailing: Theme.of(context).platform == TargetPlatform.iOS
-                      ? const CupertinoListTileChevron()
-                      : null,
-                  onTap: () {
-                    Navigator.of(context).push(FriendScreen.buildRoute());
-                  },
-                ),
-            ],
-          ),
-          const _AccountSection(),
-          if (Theme.of(context).platform == TargetPlatform.android)
-            ListSection(
-              hasLeading: true,
-              children: [
+              if (Theme.of(context).platform == TargetPlatform.android) ...[
                 ListTile(
                   leading: PatronIcon(color: 10, size: IconTheme.of(context).size),
                   title: Text(context.l10n.patronDonate),
@@ -212,14 +164,18 @@ class const _Body() extends ConsumerWidget {
                   },
                 ),
                 ListTile(
-                  leading: const Icon(Icons.info_outline),
+                  leading: const SchachIconBadge(
+                    icon: Icons.info_outline,
+                    color: SchachBadgeColors.grey,
+                  ),
                   title: Text(context.l10n.about),
                   onTap: () {
                     Navigator.of(context).push(AboutScreen.buildRoute());
                   },
                 ),
               ],
-            ),
+            ],
+          ),
           Padding(
             padding: Styles.bodySectionPadding,
             child: LichessMessage(style: TextTheme.of(context).bodyMedium),
@@ -242,14 +198,53 @@ class const _AccountSection() extends ConsumerWidget {
     final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
 
     final user = authUser?.user;
+    final webUser = user == null ? ref.watch(webAccountProvider) : null;
 
     return ListSection(
-      header: user != null ? SettingsSectionTitle(user.name) : null,
+      header: const SettingsSectionTitle('Konto'),
       hasLeading: true,
       children: [
+        if (user == null && webUser == null)
+          ListTile(
+            leading: const SchachIconBadge(
+              icon: Icons.login_outlined,
+              color: SchachBadgeColors.green,
+            ),
+            title: Text(context.l10n.signIn),
+            subtitle: const Text('Mit deinem Lichess-Konto'),
+            enabled: isOnline,
+            onTap: () => Navigator.of(context).pushHidingTabBar(LichessWebScreen.signInRoute()),
+          ),
+        if (webUser != null) ...[
+          ListTile(
+            leading: const SchachIconBadge(
+              icon: Icons.person_outlined,
+              color: SchachBadgeColors.blue,
+            ),
+            title: Text(context.l10n.profile),
+            subtitle: Text(webUser.name),
+            trailing: isIOS ? const CupertinoListTileChevron() : null,
+            enabled: isOnline,
+            onTap: () => Navigator.of(context).push(UserScreen.buildRoute(webUser)),
+          ),
+          ListTile(
+            leading: const SchachIconBadge(
+              icon: Icons.logout_outlined,
+              color: SchachBadgeColors.red,
+            ),
+            title: Text(context.l10n.logOut),
+            onTap: () async {
+              await WebViewCookieManager().clearCookies();
+              await ref.read(webAccountProvider.notifier).setUser(null);
+            },
+          ),
+        ],
         if (user != null) ...[
           ListTile(
-            leading: const Icon(Icons.person_outlined),
+            leading: const SchachIconBadge(
+              icon: Icons.person_outlined,
+              color: SchachBadgeColors.blue,
+            ),
             title: Text(context.l10n.profile),
             trailing: isIOS ? const CupertinoListTileChevron() : null,
             enabled: isOnline,
@@ -262,7 +257,10 @@ class const _AccountSection() extends ConsumerWidget {
               leading: Badge.count(
                 isLabelVisible: unreadMessages > 0,
                 count: unreadMessages,
-                child: const Icon(Icons.mail_outline),
+                child: const SchachIconBadge(
+                  icon: Icons.mail_outline,
+                  color: SchachBadgeColors.teal,
+                ),
               ),
               title: Text(context.l10n.inbox),
               trailing: isIOS ? const CupertinoListTileChevron() : null,
@@ -272,10 +270,25 @@ class const _AccountSection() extends ConsumerWidget {
               },
             ),
             ListTile(
+              leading: const SchachIconBadge(
+                icon: Icons.people_outline,
+                color: SchachBadgeColors.green,
+              ),
+              title: Text(context.l10n.friends),
+              trailing: isIOS ? const CupertinoListTileChevron() : null,
+              enabled: isOnline,
+              onTap: () {
+                Navigator.of(context).push(FriendScreen.buildRoute());
+              },
+            ),
+            ListTile(
               leading: Badge.count(
                 isLabelVisible: unreadTeamUpdates > 0,
                 count: unreadTeamUpdates,
-                child: const Icon(Icons.groups_outlined),
+                child: const SchachIconBadge(
+                  icon: Icons.groups_outlined,
+                  color: SchachBadgeColors.orange,
+                ),
               ),
               title: Text(context.l10n.teamTeamUpdates),
               trailing: isIOS ? const CupertinoListTileChevron() : null,
@@ -286,14 +299,6 @@ class const _AccountSection() extends ConsumerWidget {
             ),
           ],
         ],
-        ListTile(
-          leading: const Icon(Icons.settings_outlined),
-          title: Text(context.l10n.settingsSettings),
-          trailing: isIOS ? const CupertinoListTileChevron() : null,
-          onTap: () {
-            Navigator.of(context).push(SettingsScreen.buildRoute());
-          },
-        ),
       ],
     );
   }

@@ -31,7 +31,7 @@ void main() {
   });
 
   group('initializePreferences', () {
-    test('sets the system board theme on first run when system colors are available', () async {
+    test('keeps the green board of the design on first run, even with system colors', () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
       DynamicColorTestingUtils.setMockDynamicColors(corePalette: _corePalette);
@@ -40,7 +40,7 @@ void main() {
       final isFirstRun = await initializePreferences();
 
       expect(isFirstRun, isTrue);
-      expect(_storedBoardPrefs()?.boardTheme, BoardTheme.system);
+      expect(_storedBoardPrefs(), isNull);
     });
 
     test('keeps the default board theme on first run without system colors', () async {

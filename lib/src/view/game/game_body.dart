@@ -32,6 +32,7 @@ import 'package:lichess_mobile/src/view/game/game_player.dart';
 import 'package:lichess_mobile/src/view/game/game_result_dialog.dart';
 import 'package:lichess_mobile/src/view/game/game_screen_providers.dart';
 import 'package:lichess_mobile/src/view/game/game_settings.dart';
+import 'package:lichess_mobile/src/view/review/game_review_screen.dart';
 import 'package:lichess_mobile/src/view/tournament/tournament_screen.dart';
 import 'package:lichess_mobile/src/widgets/adaptive_action_sheet.dart';
 import 'package:lichess_mobile/src/widgets/adaptive_bottom_sheet.dart';
@@ -191,6 +192,9 @@ class const GameBody({
                   onBackToTournamentCallback: (id) => _backToTournament(context, id),
                   onAnalysisCallback: (options) =>
                       Navigator.of(context).push(AnalysisScreen.buildRoute(options)),
+                  onReviewCallback: (game, options) =>
+                      Navigator.of(context)
+                          .push(GameReviewScreen.buildRoute(game: game, analysisOptions: options)),
                 ),
                 barrierDismissible: true,
               );
@@ -813,6 +817,8 @@ class const _GameBottomBar({
                           _backToTournament(context, tournamentId),
                       onAnalysisCallback: (options) =>
                           Navigator.of(context).push(AnalysisScreen.buildRoute(options)),
+                      onReviewCallback: (game, options) => Navigator.of(context)
+                          .push(GameReviewScreen.buildRoute(game: game, analysisOptions: options)),
                     ),
                     barrierDismissible: true,
                   );

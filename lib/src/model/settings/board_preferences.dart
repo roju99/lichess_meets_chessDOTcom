@@ -153,7 +153,7 @@ sealed class const BoardPrefs._() with _$BoardPrefs implements Serializable {
   const factory({
     @JsonKey(defaultValue: PieceSet.cburnett, unknownEnumValue: PieceSet.cburnett)
     required PieceSet pieceSet,
-    @JsonKey(defaultValue: BoardTheme.brown, unknownEnumValue: BoardTheme.brown)
+    @JsonKey(defaultValue: BoardTheme.green, unknownEnumValue: BoardTheme.green)
     required BoardTheme boardTheme,
     bool? immersiveModeWhilePlaying,
     required bool hapticFeedback,
@@ -205,7 +205,8 @@ sealed class const BoardPrefs._() with _$BoardPrefs implements Serializable {
 
   static const defaults = BoardPrefs(
     pieceSet: PieceSet.cburnett,
-    boardTheme: BoardTheme.brown,
+    // The green board of the "Schach" design.
+    boardTheme: BoardTheme.green,
     immersiveModeWhilePlaying: false,
     hapticFeedback: true,
     showLegalMoves: true,

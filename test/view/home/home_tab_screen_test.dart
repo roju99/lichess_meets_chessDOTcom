@@ -3,34 +3,34 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
 import 'package:lichess_mobile/src/app.dart';
-import 'package:lichess_mobile/src/model/auth/auth_repository.dart';
 import 'package:lichess_mobile/src/model/auth/auth_user.dart';
 import 'package:lichess_mobile/src/model/game/game_storage.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/styles/lichess_icons.dart';
 import 'package:lichess_mobile/src/view/account/profile_screen.dart';
-import 'package:lichess_mobile/src/view/auth/email_login_screen.dart';
-import 'package:lichess_mobile/src/view/game/game_list_tile.dart';
 import 'package:lichess_mobile/src/view/home/games_carousel.dart';
 import 'package:lichess_mobile/src/view/home/home_tab_screen.dart';
+import 'package:lichess_mobile/src/view/home/schach_home_widgets.dart';
 import 'package:lichess_mobile/src/view/play/quick_game_matrix.dart';
 import 'package:lichess_mobile/src/view/tournament/tournament_list_screen.dart';
+import 'package:lichess_mobile/src/widgets/board_thumbnail.dart';
 import 'package:lichess_mobile/src/widgets/buttons.dart';
 import 'package:lichess_mobile/src/widgets/platform.dart';
+import 'package:lichess_mobile/src/widgets/schach_button.dart';
 import 'package:lichess_mobile/src/widgets/server_outage_display.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' show GlassButton;
 import 'package:material_ui/material_ui.dart';
 
 import '../../binding.dart';
 import '../../example_data.dart';
 import '../../mock_server_responses.dart';
-import '../../model/auth/auth_repository_test.dart';
 import '../../model/auth/fake_auth_storage.dart';
 import '../../model/challenge/challenge_repository_test.dart';
 import '../../network/fake_http_client_factory.dart';
 import '../../network/server_down_client.dart';
 import '../../test_helpers.dart';
 import '../../test_provider_scope.dart';
+
+const kTabletSurfaceSize = Size(800, 1280);
 
 void main() {
   group('Home online', () {
@@ -42,7 +42,7 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       await tester.pump();
 
-      expect(find.byType(FloatingActionButton), findsOneWidget);
+      expect(find.byType(SchachBigButton), findsOneWidget);
     });
 
     testWidgets('shows challenge button if has challenges', (tester) async {
@@ -88,8 +88,30 @@ void main() {
       );
     });
 
-    testWidgets('no authUser, no stored game: shows welcome screen ', (tester) async {
+    testWidgets('no authUser, no stored game: phone shows the Schach home with sign in', (
+      tester,
+    ) async {
       final app = await makeTestProviderScope(tester, child: const Application());
+      await tester.pumpWidget(app);
+      // wait for connectivity
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(HomeCardCarousel), findsOneWidget);
+      expect(
+        find.textContaining('libre, no-ads, open source chess server.', findRichText: true),
+        findsNothing,
+      );
+      expect(find.text('About Lichess...'), findsNothing);
+      expect(find.text('Sign in'), findsOneWidget);
+    });
+
+    testWidgets('no authUser, no stored game: tablet shows welcome screen ', (tester) async {
+      final app = await makeTestProviderScope(
+        tester,
+        child: const Application(),
+        surfaceSize: kTabletSurfaceSize,
+      );
       await tester.pumpWidget(app);
       // wait for connectivity
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
@@ -164,8 +186,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('About Lichess...'), findsNothing);
-      expect(find.text('Recent games'), findsOneWidget);
-      expect(find.byType(GameListTile), findsNWidgets(3));
+      expect(find.text('Deine Partien'), findsOneWidget);
+      expect(find.byType(BoardThumbnail), findsNWidgets(3));
       expect(find.text('Anonymous'), findsNWidgets(3));
     });
 
@@ -198,8 +220,8 @@ void main() {
 
       expect(nbUserGamesRequests, 1);
       expect(find.text('About Lichess...'), findsNothing);
-      expect(find.text('Recent games'), findsOneWidget);
-      expect(find.byType(GameListTile), findsNWidgets(3));
+      expect(find.text('Deine Partien'), findsOneWidget);
+      expect(find.byType(BoardThumbnail), findsNWidgets(3));
       expect(find.text('MightyNanook'), findsOneWidget);
     });
 
@@ -238,42 +260,6 @@ void main() {
     });
 
     group('home widgets edit mode', () {
-      testWidgets('featured tournaments checkbox is hidden when there are none to show', (
-        tester,
-      ) async {
-        final mockClient = MockClient((request) {
-          if (request.url.path == '/tournament/featured') {
-            return mockResponse('{"featured":[]}', 200);
-          }
-          return mockResponse('', 200);
-        });
-        final app = await makeTestProviderScope(
-          tester,
-          child: const Application(),
-          overrides: {
-            httpClientFactoryProvider: httpClientFactoryProvider.overrideWith(
-              (ref) => FakeHttpClientFactory(() => mockClient),
-            ),
-          },
-        );
-        await tester.pumpWidget(app);
-
-        // wait for connectivity
-        expect(find.byType(CircularProgressIndicator), findsOneWidget);
-        await tester.pumpAndSettle();
-
-        await tester.tap(find.text('Customize'));
-        await tester.pumpAndSettle(); // wait for settings screen to open
-
-        expect(find.widgetWithText(PlatformAppBar, 'Home widgets'), findsOneWidget);
-        expect(find.byType(FeaturedTournamentsWidget), findsNothing);
-
-        await tester.tap(find.widgetWithText(TextButton, 'OK'));
-        await tester.pumpAndSettle();
-
-        expect(find.widgetWithText(PlatformAppBar, 'Home widgets'), findsNothing);
-      });
-
       testWidgets('featured tournaments checkbox is shown when there are some to show', (
         tester,
       ) async {
@@ -286,6 +272,7 @@ void main() {
         final app = await makeTestProviderScope(
           tester,
           child: const Application(),
+          surfaceSize: kTabletSurfaceSize,
           overrides: {
             httpClientFactoryProvider: httpClientFactoryProvider.overrideWith(
               (ref) => FakeHttpClientFactory(() => mockClient),
@@ -309,7 +296,7 @@ void main() {
   });
 
   group('Home offline', () {
-    testWidgets('shows offline subtitle', (tester) async {
+    testWidgets('shows the app name', (tester) async {
       final app = await makeOfflineTestProviderScope(tester, child: const Application());
 
       await tester.pumpWidget(app);
@@ -317,7 +304,8 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       await tester.pump();
 
-      expect(find.widgetWithText(PlatformAppBar, 'Offline'), findsOneWidget);
+      expect(find.widgetWithText(PlatformAppBar, 'Schach'), findsOneWidget);
+      expect(find.widgetWithText(PlatformAppBar, 'by Lichess'), findsOneWidget);
     });
 
     testWidgets('no authUser, with stored games: shows list of recent games', (tester) async {
@@ -335,8 +323,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('About Lichess...'), findsNothing);
-      expect(find.text('Recent games'), findsOneWidget);
-      expect(find.byType(GameListTile), findsNWidgets(3));
+      expect(find.text('Deine Partien'), findsOneWidget);
+      expect(find.byType(BoardThumbnail), findsNWidgets(3));
       expect(find.text('Anonymous'), findsNWidgets(3));
     });
 
@@ -359,110 +347,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('About Lichess...'), findsNothing);
-      expect(find.text('Recent games'), findsOneWidget);
-      expect(find.byType(GameListTile), findsNWidgets(3));
-    });
-
-    group('home customization tip', () {
-      const customizeTip =
-          "Tip: You can add more widgets to the Home Screen or remove those you don't need!";
-      testWidgets('shown when logged out', (tester) async {
-        final app = await makeTestProviderScope(tester, child: const Application());
-
-        await tester.pumpWidget(app);
-
-        // wait for connectivity
-        expect(find.byType(CircularProgressIndicator), findsOneWidget);
-        await tester.pump();
-
-        expect(find.text(customizeTip), findsOneWidget);
-      });
-
-      testWidgets('shown when logged in', (tester) async {
-        final app = await makeTestProviderScope(
-          tester,
-          child: const Application(),
-          authUser: fakeAuthUser,
-        );
-
-        await tester.pumpWidget(app);
-
-        // wait for connectivity
-        expect(find.byType(CircularProgressIndicator), findsOneWidget);
-        await tester.pump();
-
-        expect(find.text(customizeTip), findsOneWidget);
-      });
-
-      testWidgets('Can be dismissed via button', (tester) async {
-        final app = await makeTestProviderScope(tester, child: const Application());
-
-        await tester.pumpWidget(app);
-
-        // wait for connectivity
-        expect(find.byType(CircularProgressIndicator), findsOneWidget);
-        await tester.pump();
-
-        expect(find.text(customizeTip), findsOneWidget);
-        await tester.tap(find.text('Dismiss'));
-        await tester.pumpAndSettle(); // wait for tip widget to be removed
-        expect(find.text(customizeTip), findsNothing);
-      });
-
-      testWidgets('Not shown if already dismissed', (tester) async {
-        final app = await makeTestProviderScope(tester, child: const Application());
-
-        testBinding.sharedPreferences.setBool('app_hide_home_widget_customization_tip', true);
-
-        await tester.pumpWidget(app);
-
-        // wait for connectivity
-        expect(find.byType(CircularProgressIndicator), findsOneWidget);
-        await tester.pump();
-
-        expect(find.text(customizeTip), findsNothing);
-      });
-
-      testWidgets('Can be dismissed via going to settings', (tester) async {
-        final app = await makeTestProviderScope(tester, child: const Application());
-
-        await tester.pumpWidget(app);
-
-        // wait for connectivity
-        expect(find.byType(CircularProgressIndicator), findsOneWidget);
-        await tester.pump();
-
-        expect(find.text(customizeTip), findsOneWidget);
-
-        await tester.tap(find.text('Customize'));
-        await tester.pumpAndSettle(); // wait for settings screen to open
-
-        expect(find.widgetWithText(PlatformAppBar, 'Home widgets'), findsOneWidget);
-
-        await tester.tap(find.widgetWithText(TextButton, 'OK'));
-        await tester.pumpAndSettle(); // wait for home screen to re-appear
-
-        // we're back on home
-        expect(find.textContaining(RegExp(r'^\S+ Good (day|evening)$')), findsOneWidget);
-
-        expect(find.text(customizeTip), findsNothing);
-      });
-
-      testWidgets('Not shown when > $kColdAppStartsHideCustomizationTipThreshold app starts', (
-        tester,
-      ) async {
-        final app = await makeTestProviderScope(tester, child: const Application());
-
-        testBinding.numAppStarts = kColdAppStartsHideCustomizationTipThreshold + 1;
-
-        await tester.pumpWidget(app);
-
-        // wait for connectivity
-        expect(find.byType(CircularProgressIndicator), findsOneWidget);
-        await tester.pump();
-
-        expect(find.text(customizeTip), findsNothing);
-      });
+      expect(find.text('Deine Partien'), findsOneWidget);
+      expect(find.byType(BoardThumbnail), findsNWidgets(3));
     });
   });
 
@@ -499,8 +385,8 @@ void main() {
       expect(find.byType(AccountPerfCards), findsNothing);
 
       // ...but the locally stored games are still listed below it.
-      expect(find.text('Recent games'), findsOneWidget);
-      expect(find.byType(GameListTile), findsNWidgets(3));
+      expect(find.text('Deine Partien'), findsOneWidget);
+      expect(find.byType(BoardThumbnail), findsNWidgets(3));
     });
 
     testWidgets('a 502 shows the outage message', (tester) async {
@@ -544,137 +430,14 @@ void main() {
     });
   });
 
-  group('Sign in options', () {
-    testWidgets('opens the email login screen', (tester) async {
-      final app = await makeTestProviderScope(tester, child: const Application());
-      await tester.pumpWidget(app);
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Sign in'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Sign in with an email'));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(EmailLoginScreen), findsOneWidget);
-    });
-  });
-
-  group('Sign in error handling', () {
-    testWidgets('shows an error snackbar when sign-in fails', (tester) async {
-      final app = await makeTestProviderScope(
-        tester,
-        child: const Application(),
-        overrides: {
-          appAuthProvider: appAuthProvider.overrideWith(
-            (ref) => FakeFlutterAppAuth((request) async => throw Exception('authorization failed')),
-          ),
-        },
-      );
-      await tester.pumpWidget(app);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Sign in'), findsOneWidget);
-
-      await tester.tap(find.text('Sign in'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Sign in with the browser'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Something went wrong.'), findsOneWidget);
-    });
-
-    testWidgets('does not show a snackbar when the user cancels sign-in', (tester) async {
-      final app = await makeTestProviderScope(
-        tester,
-        child: const Application(),
-        overrides: {
-          appAuthProvider: appAuthProvider.overrideWith(
-            (ref) => FakeFlutterAppAuth((request) async => throw userCancelled()),
-          ),
-        },
-      );
-      await tester.pumpWidget(app);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Sign in'), findsOneWidget);
-
-      await tester.tap(find.text('Sign in'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Sign in with the browser'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Something went wrong.'), findsNothing);
-    });
-  });
-
-  group('greeting', () {
-    Future<void> pumpLoggedIn(WidgetTester tester) async {
-      final app = await makeTestProviderScope(
-        tester,
-        child: const Application(),
-        authUser: fakeAuthUser,
-        overrides: {
-          httpClientFactoryProvider: httpClientFactoryProvider.overrideWith(
-            (ref) => FakeHttpClientFactory(
-              () => MockClient((request) {
-                if (request.url.path == '/tournament/featured') {
-                  return mockResponse('{"featured":[]}', 200);
-                }
-                return mockResponse('', 200);
-              }),
-            ),
-          ),
-        },
-      );
-      await tester.pumpWidget(app);
-      await tester.pumpAndSettle();
-    }
-
-    testWidgets('logged in, iOS: is the app bar title only, without a glass button', (
-      tester,
-    ) async {
-      await pumpLoggedIn(tester);
-
-      expect(find.textContaining(fakeAuthUser.user.name), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byType(PlatformAppBar),
-          matching: find.textContaining(fakeAuthUser.user.name),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.ancestor(
-          of: find.textContaining(fakeAuthUser.user.name),
-          matching: find.byType(GlassButton),
-        ),
-        findsNothing,
-      );
-    }, variant: const TargetPlatformVariant({TargetPlatform.iOS}));
-
-    testWidgets('logged in, Android: is the app bar title only', (tester) async {
-      await pumpLoggedIn(tester);
-
-      expect(find.textContaining(fakeAuthUser.user.name), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byType(AppBar),
-          matching: find.textContaining(fakeAuthUser.user.name),
-        ),
-        findsOneWidget,
-      );
-    }, variant: const TargetPlatformVariant({TargetPlatform.android}));
-
-    testWidgets('logged out: is shown without a name in the app bar', (tester) async {
+  group('header', () {
+    testWidgets('shows the app name, logged in and out', (tester) async {
       final app = await makeTestProviderScope(tester, child: const Application());
       await tester.pumpWidget(app);
       await tester.pumpAndSettle();
 
       expect(
-        find.descendant(
-          of: find.byType(PlatformAppBar),
-          matching: find.textContaining(RegExp(r'^\S+ Good (day|evening)$')),
-        ),
+        find.descendant(of: find.byType(PlatformAppBar), matching: find.text('Schach')),
         findsOneWidget,
       );
     }, variant: const TargetPlatformVariant({TargetPlatform.iOS, TargetPlatform.android}));

@@ -25,6 +25,13 @@ class const PuzzleFeedbackWidget({
           leading: state.result == PuzzleResult.win
               ? Icon(Icons.check, size: 36, color: context.lichessColors.green)
               : null,
+          trailing: switch (state.earnedPoints) {
+            (:final total, :final milestone, base: _, bonus: _) when total > 0 => PointsGain(
+              points: total,
+              milestone: milestone,
+            ),
+            _ => null,
+          },
           title: onStreak && state.result == PuzzleResult.lose
               ? const Text(
                   'GAME OVER',
@@ -129,6 +136,7 @@ class const FeedbackTile({
   final Widget? leading,
   required final Widget title,
   final Widget? subtitle,
+  final Widget? trailing,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -154,7 +162,49 @@ class const FeedbackTile({
             ],
           ),
         ),
+        if (trailing != null) ...[const SizedBox(width: 12), trailing!],
       ],
+    );
+  }
+}
+
+/// The points of the app's mountain path won with a solved puzzle: "+38" rising a little and
+/// fading in, with a short glow. A milestone bonus is named below it.
+class const PointsGain({required final int points, final int milestone = 0, super.key})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 900),
+      curve: Curves.easeOut,
+      builder: (context, t, child) => Opacity(
+        opacity: t,
+        child: Transform.translate(offset: Offset(0, 10 * (1 - t)), child: child),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text(
+            '+$points',
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              color: context.lichessColors.green,
+              shadows: [
+                Shadow(color: context.lichessColors.green.withValues(alpha: 0.6), blurRadius: 10),
+              ],
+            ),
+          ),
+          Text(
+            milestone > 0 ? 'Punkte, davon $milestone Bonus' : 'Punkte',
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -36,13 +36,9 @@ Future<bool> initializePreferences() async {
   final isFirstRun = prefs.getBool('first_run') ?? true;
 
   try {
-    if (isFirstRun) {
-      // on android 12+ set board theme to system colors
-      if (getSystemCorePalettes() != null) {
-        final boardPrefs = BoardPrefs.defaults.copyWith(boardTheme: BoardTheme.system);
-        await prefs.setString(PrefCategory.board.storageKey, jsonEncode(boardPrefs.toJson()));
-      }
-    } else if (prefs.getString(PrefCategory.board.storageKey) == null) {
+    // On a first run, the board keeps the green of the "Schach" design, even on Android 12+ where
+    // Lichess would use the system colors.
+    if (!isFirstRun && prefs.getString(PrefCategory.board.storageKey) == null) {
       final boardPrefs = BoardPrefs.defaults.copyWith(dimInDarkMode: false);
       await prefs.setString(PrefCategory.board.storageKey, jsonEncode(boardPrefs.toJson()));
     }

@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:lichess_mobile/src/constants.dart';
 import 'package:lichess_mobile/src/model/settings/board_preferences.dart';
 import 'package:lichess_mobile/src/model/settings/general_preferences.dart';
+import 'package:lichess_mobile/src/styles/schach_colors.dart';
 import 'package:lichess_mobile/src/styles/styles.dart';
 import 'package:lichess_mobile/src/utils/color_palette.dart';
 import 'package:material_color_utilities/material_color_utilities.dart';
@@ -77,7 +78,6 @@ ThemeData makeAppTheme(
           brightness,
           themeMode: themeMode,
           systemColors: systemColors,
-          boardTheme: boardTheme,
           isIOS: isIOS,
         )
       : _makeBackgroundImageTheme(
@@ -148,11 +148,60 @@ extension CustomThemeBuildContext on BuildContext {
 
 // --
 
+/// The dark color scheme of the "Schach" design: warm grey surfaces and a forest green accent.
+ColorScheme _makeSchachDarkScheme(ColorScheme base) {
+  return base.copyWith(
+    primary: SchachColors.green,
+    onPrimary: Colors.white,
+    primaryContainer: SchachColors.greenEdge,
+    onPrimaryContainer: Colors.white,
+    inversePrimary: SchachColors.greenEdge,
+    surface: SchachColors.background,
+    onSurface: SchachColors.text,
+    surfaceDim: SchachColors.backgroundDim,
+    surfaceBright: SchachColors.cardHigh,
+    surfaceContainerLowest: SchachColors.bar,
+    surfaceContainerLow: SchachColors.backgroundDim,
+    surfaceContainer: const Color(0xFF2E2B27),
+    surfaceContainerHigh: SchachColors.card,
+    surfaceContainerHighest: SchachColors.cardHigh,
+    onSurfaceVariant: SchachColors.textSecondary,
+    outline: SchachColors.outline,
+    outlineVariant: SchachColors.cardHigh,
+    surfaceTint: Colors.transparent,
+  );
+}
+
+/// The text theme of the "Schach" design: the rounded Nunito font, in heavier weights than the
+/// Material defaults (800 for headlines, 700 for titles and labels, 600 for body text).
+TextTheme _makeSchachTextTheme(TextTheme? base) {
+  const fontFamily = 'Nunito';
+  final b = base ?? const TextTheme();
+  TextStyle style(TextStyle? s, FontWeight weight) =>
+      (s ?? const TextStyle()).copyWith(fontFamily: fontFamily, fontWeight: weight);
+  return b.copyWith(
+    displayLarge: style(b.displayLarge, FontWeight.w800),
+    displayMedium: style(b.displayMedium, FontWeight.w800),
+    displaySmall: style(b.displaySmall, FontWeight.w800),
+    headlineLarge: style(b.headlineLarge, FontWeight.w800),
+    headlineMedium: style(b.headlineMedium, FontWeight.w800),
+    headlineSmall: style(b.headlineSmall, FontWeight.w800),
+    titleLarge: style(b.titleLarge, FontWeight.w800),
+    titleMedium: style(b.titleMedium, FontWeight.w700),
+    titleSmall: style(b.titleSmall, FontWeight.w700),
+    bodyLarge: style(b.bodyLarge, FontWeight.w600),
+    bodyMedium: style(b.bodyMedium, FontWeight.w600),
+    bodySmall: style(b.bodySmall, FontWeight.w600),
+    labelLarge: style(b.labelLarge, FontWeight.w700),
+    labelMedium: style(b.labelMedium, FontWeight.w700),
+    labelSmall: style(b.labelSmall, FontWeight.w700),
+  );
+}
+
 ThemeData _makeDefaultTheme(
   Brightness brightness, {
   required BackgroundThemeMode themeMode,
   required bool systemColors,
-  required BoardTheme boardTheme,
   required bool isIOS,
 }) {
   final dynamicColorSchemes = getDynamicColorSchemes();
@@ -162,16 +211,18 @@ ThemeData _makeDefaultTheme(
   };
   final hasSystemColors = systemScheme != null && systemColors;
 
+  // The "Schach" design: the accent color is the forest green of the design rather than the board
+  // color, and the dark surfaces are the warm greys of the design.
   final neutralScheme = ColorScheme.fromSeed(
-    seedColor: boardTheme.colors.darkSquare,
+    seedColor: SchachColors.background,
     brightness: brightness,
     dynamicSchemeVariant: isIOS ? .monochrome : .neutral,
   );
   final defaultScheme = isIOS
-      ? makeIOSAccentColorScheme(seedColor: boardTheme.colors.darkSquare, brightness: brightness)
-      : ColorScheme.fromSeed(seedColor: boardTheme.colors.darkSquare, brightness: brightness);
+      ? makeIOSAccentColorScheme(seedColor: SchachColors.green, brightness: brightness)
+      : ColorScheme.fromSeed(seedColor: SchachColors.green, brightness: brightness);
   // makes a theme with neutral surfaces and default colors
-  final boardScheme = defaultScheme.copyWith(
+  final neutralSurfacesScheme = defaultScheme.copyWith(
     surface: neutralScheme.surface,
     onSurface: neutralScheme.onSurface,
     surfaceDim: neutralScheme.surfaceDim,
@@ -188,8 +239,11 @@ ThemeData _makeDefaultTheme(
     scrim: neutralScheme.scrim,
     surfaceTint: neutralScheme.surfaceTint,
   );
+  final boardScheme = brightness == .dark
+      ? _makeSchachDarkScheme(neutralSurfacesScheme)
+      : neutralSurfacesScheme;
 
-  final textTheme = isIOS ? kCupertinoDefaultTextTheme : null;
+  final textTheme = _makeSchachTextTheme(isIOS ? kCupertinoDefaultTextTheme : null);
 
   final baseScheme = hasSystemColors ? systemScheme : boardScheme;
 
@@ -207,7 +261,14 @@ ThemeData _makeDefaultTheme(
 
   final isAmoled = themeMode == .amoled;
 
+  final isSchachDark = brightness == .dark && !hasSystemColors;
+
   final finalTheme = theme.copyWith(
+    primaryTextTheme: theme.primaryTextTheme.apply(fontFamily: 'Nunito'),
+    scaffoldBackgroundColor: isSchachDark ? SchachColors.background : null,
+    dividerTheme: isSchachDark
+        ? const DividerThemeData(color: SchachColors.cardHigh, thickness: 1)
+        : null,
     cupertinoOverrideTheme: _makeCupertinoThemeData(theme.colorScheme, brightness),
     splashFactory: isIOS ? NoSplash.splashFactory : null,
     appBarTheme: _appBarTheme.copyWith(
@@ -225,15 +286,48 @@ ThemeData _makeDefaultTheme(
         ? NavigationBarThemeData(
             backgroundColor: theme.colorScheme.surface.withValues(alpha: kCupertinoBarOpacity),
           )
+        : isSchachDark
+        ? NavigationBarThemeData(
+            // The tab bar of the design: dark, no selection indicator, the selected tab in white
+            // and the others in a muted grey.
+            backgroundColor: SchachColors.bar,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            height: 66,
+            indicatorColor: Colors.transparent,
+            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+            iconTheme: WidgetStateProperty.resolveWith(
+              (states) => IconThemeData(
+                size: 26,
+                color: states.contains(WidgetState.selected)
+                    ? Colors.white
+                    : SchachColors.textMuted,
+              ),
+            ),
+            labelTextStyle: WidgetStateProperty.resolveWith(
+              (states) => TextStyle(
+                fontFamily: 'Nunito',
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
+                color: states.contains(WidgetState.selected)
+                    ? Colors.white
+                    : SchachColors.textMuted,
+              ),
+            ),
+          )
         : null,
     bottomAppBarTheme: BottomAppBarThemeData(
-      color: theme.colorScheme.surface,
+      color: isSchachDark ? SchachColors.bar : theme.colorScheme.surface,
       elevation: isIOS ? 0 : null,
     ),
     searchBarTheme: isIOS ? _kCupertinoSearchBarTheme : null,
     iconTheme: IconThemeData(color: theme.colorScheme.onSurface.withValues(alpha: 0.7)),
     listTileTheme: _makeListTileTheme(theme.colorScheme, theme.textTheme, isIOS),
-    cardTheme: isIOS ? _kCupertinoCardTheme.copyWith(color: cupertinoCardColor) : null,
+    cardTheme: isIOS
+        ? _kCupertinoCardTheme.copyWith(color: cupertinoCardColor)
+        : isSchachDark
+        ? _kSchachCardTheme
+        : null,
     inputDecorationTheme: isIOS ? _makeCupertinoInputDecorationTheme(theme.colorScheme) : null,
     floatingActionButtonTheme: isIOS
         ? FloatingActionButtonThemeData(
@@ -242,7 +336,7 @@ ThemeData _makeDefaultTheme(
           )
         : null,
     dialogTheme: isIOS ? _kCupertinoDialogTheme : null,
-    filledButtonTheme: isIOS ? _kCupertinoFilledButtonTheme : null,
+    filledButtonTheme: isIOS ? _kCupertinoFilledButtonTheme : _kSchachFilledButtonTheme,
     outlinedButtonTheme: isIOS ? _kCupertinoOutlinedButtonTheme : null,
     menuTheme: isIOS ? _kCupertinoMenuThemeData : null,
     bottomSheetTheme: isIOS ? _kCupertinoBottomSheetTheme : null,
@@ -373,6 +467,28 @@ ThemeData _makeBackgroundImageTheme({
   );
 }
 
+/// Cards of the "Schach" design: a small radius, set off from the background by their brighter
+/// color only, without border or shadow outline.
+const _kSchachCardTheme = CardThemeData(
+  color: SchachColors.card,
+  elevation: 0,
+  surfaceTintColor: Colors.transparent,
+  shape: RoundedRectangleBorder(borderRadius: Styles.cardBorderRadius),
+);
+
+/// Filled buttons of the "Schach" design: a small radius and a bold label.
+const _kSchachFilledButtonTheme = FilledButtonThemeData(
+  style: ButtonStyle(
+    shape: WidgetStatePropertyAll(
+      RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(8))),
+    ),
+    textStyle: WidgetStatePropertyAll(
+      TextStyle(fontFamily: 'Nunito', fontSize: 16, fontWeight: FontWeight.w800),
+    ),
+    minimumSize: WidgetStatePropertyAll(Size(64, 48)),
+  ),
+);
+
 /// Capsule buttons with a semibold 15pt label, like the UIKit buttons of the default (medium) size.
 const _kCupertinoFilledButtonTheme = FilledButtonThemeData(
   style: ButtonStyle(
@@ -407,6 +523,8 @@ ListTileThemeData _makeListTileTheme(ColorScheme colorScheme, TextTheme textThem
               .copyWith(inherit: false)
         : null,
     subtitleTextStyle: TextStyle(
+      fontFamily: 'Nunito',
+      fontWeight: FontWeight.w600,
       color: colorScheme.onSurface.withValues(alpha: Styles.subtitleOpacity),
     ),
     contentPadding: isIOS ? const EdgeInsets.symmetric(horizontal: 16) : null,
@@ -486,6 +604,7 @@ CupertinoThemeData _makeCupertinoThemeData(ColorScheme colorScheme, Brightness b
       primaryColor: colorScheme.primary,
       textStyle: const CupertinoThemeData().textTheme.textStyle.copyWith(
         color: colorScheme.onSurface,
+        fontFamily: 'Nunito',
       ),
       navTitleTextStyle: const CupertinoThemeData().textTheme.navTitleTextStyle.copyWith(
         color: colorScheme.onSurface,

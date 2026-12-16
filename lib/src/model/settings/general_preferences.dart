@@ -88,14 +88,14 @@ class GeneralPreferencesNotifier()
 sealed class const GeneralPrefs._() with _$GeneralPrefs implements Serializable {
   @Assert('masterVolume >= 0 && masterVolume <= 1')
   const factory({
-    @JsonKey(unknownEnumValue: BackgroundThemeMode.system, defaultValue: BackgroundThemeMode.system)
+    @JsonKey(unknownEnumValue: BackgroundThemeMode.dark, defaultValue: BackgroundThemeMode.dark)
     required BackgroundThemeMode themeMode,
     required bool isSoundEnabled,
     @JsonKey(unknownEnumValue: SoundTheme.standard) required SoundTheme soundTheme,
     @JsonKey(defaultValue: 0.8) required double masterVolume,
 
     /// Whether to use system colors on android 10+.
-    @JsonKey(defaultValue: true) required bool systemColors,
+    @JsonKey(defaultValue: false) required bool systemColors,
 
     /// Locale to use in the app, use system locale if null
     @LocaleConverter() Locale? locale,
@@ -109,12 +109,13 @@ sealed class const GeneralPrefs._() with _$GeneralPrefs implements Serializable 
     required SocketRouting socketRouting,
   }) = _GeneralPrefs;
 
+  // The "Schach" design is dark, without the system (Material You) colors.
   static const defaults = GeneralPrefs(
-    themeMode: BackgroundThemeMode.system,
+    themeMode: BackgroundThemeMode.dark,
     isSoundEnabled: true,
     soundTheme: SoundTheme.standard,
     masterVolume: 0.8,
-    systemColors: true,
+    systemColors: false,
     socketRouting: .direct,
   );
 
