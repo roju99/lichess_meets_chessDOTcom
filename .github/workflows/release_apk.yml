@@ -94,11 +94,13 @@ jobs:
 
       # Ohne Firebase (lib/main_fdroid.dart): keine Absturzberichte und Push-Nachrichten an das
       # Firebase-Projekt von Lichess, das zur eigenen App-ID ohnehin nicht passt.
+      # LICHESS_HOST: ohne Angabe nutzt die App den leeren Testserver lichess.dev.
       # Nur arm64 (z.B. Pixel 9 Pro XL und praktisch alle aktuellen Handys): deutlich kleinere APK.
       - name: Release-APK bauen
         run: >
           flutter build apk --release
           --target lib/main_fdroid.dart
+          --dart-define=LICHESS_HOST=lichess.org
           --target-platform android-arm64
           --build-name "${{ steps.version.outputs.name }}"
           --build-number "${{ steps.version.outputs.build }}"
