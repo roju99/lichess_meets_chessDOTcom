@@ -26,6 +26,11 @@ workflows:
         - 'subosito/flutter-action@v2.23.0'
     '.github/workflows/draft_github_release.yml':
         - 'softprops/action-gh-release@v3.0.4'
+    '.github/workflows/release_apk.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'actions/setup-java@v6.3.0'
+        - 'softprops/action-gh-release@v3.0.4'
+        - 'subosito/flutter-action@v2.23.0'
     '.github/workflows/test.yml':
         - 'actions/checkout@v7.0.1'
         - 'subosito/flutter-action@v2.23.0'
