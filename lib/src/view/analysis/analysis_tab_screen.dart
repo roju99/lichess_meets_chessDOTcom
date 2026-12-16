@@ -5,16 +5,23 @@ import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
 import 'package:lichess_mobile/src/model/board_editor/board_vision.dart';
 import 'package:lichess_mobile/src/model/common/chess.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
+import 'package:lichess_mobile/src/model/game/exported_game.dart';
+import 'package:lichess_mobile/src/model/game/game_history.dart';
+import 'package:lichess_mobile/src/model/game/game_repository_providers.dart';
 import 'package:lichess_mobile/src/network/connectivity.dart';
 import 'package:lichess_mobile/src/styles/schach_colors.dart';
 import 'package:lichess_mobile/src/tab_navigation.dart';
+import 'package:lichess_mobile/src/utils/l10n_context.dart';
 import 'package:lichess_mobile/src/view/analysis/analysis_screen.dart';
 import 'package:lichess_mobile/src/view/board_editor/board_editor_screen.dart';
 import 'package:lichess_mobile/src/view/board_editor/board_from_image.dart';
 import 'package:lichess_mobile/src/view/explorer/opening_explorer_screen.dart';
 import 'package:lichess_mobile/src/view/more/import_pgn_screen.dart';
+import 'package:lichess_mobile/src/view/review/game_review_screen.dart';
 import 'package:lichess_mobile/src/view/user/game_history_screen.dart';
+import 'package:lichess_mobile/src/widgets/feedback.dart';
 import 'package:lichess_mobile/src/widgets/platform.dart';
+import 'package:lichess_mobile/src/widgets/schach_button.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -39,6 +46,7 @@ class const AnalysisTabScreen({super.key}) extends ConsumerWidget {
           controller: analysisScrollController,
           padding: const EdgeInsets.all(16.0).add(MediaQuery.paddingOf(context)),
           children: [
+            const _LastGameCard(),
             _AnalysisEntry(
               icon: Symbols.biotech_rounded,
               title: 'Analysebrett',
@@ -144,6 +152,78 @@ class const _AnalysisEntry({
           subtitle: Text(subtitle),
           trailing: const Icon(Symbols.chevron_right_rounded),
           onTap: onTap,
+        ),
+      ),
+    );
+  }
+}
+
+/// The last game of the player, with a button to its review ("Auswertung ansehen").
+class const _LastGameCard() extends ConsumerStatefulWidget {
+  @override
+  ConsumerState<_LastGameCard> createState() => _LastGameCardState();
+}
+
+class _LastGameCardState() extends ConsumerState<_LastGameCard> {
+  bool _loading = false;
+
+  Future<void> _openReview(LightExportedGameWithPov item) async {
+    setState(() => _loading = true);
+    try {
+      final game = await ref.read(archivedGameProvider(item.game.id).future);
+      if (!mounted) return;
+      Navigator.of(context).pushHidingTabBar(
+        GameReviewScreen.buildRoute(
+          game: game,
+          analysisOptions: AnalysisOptions.archivedGame(orientation: item.pov, gameId: game.id),
+        ),
+      );
+    } catch (_) {
+      if (mounted) showSnackBar(context, 'Partie konnte nicht geladen werden', type: .error);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final item = ref.watch(myRecentGamesProvider).value?.firstOrNull;
+    if (item == null) return const SizedBox.shrink();
+    final game = item.game;
+    final opponent = item.pov == Side.white ? game.black : game.white;
+    final result = game.winner == null
+        ? 'Remis'
+        : game.winner == item.pov
+        ? 'Gewonnen'
+        : 'Verloren';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16.0),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Letzte Partie · gegen ${opponent.displayName(context.l10n)} · $result',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: SchachColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 12),
+              SchachBigButton(
+                label: _loading ? 'Wird geladen …' : 'Auswertung ansehen',
+                height: 48,
+                fontSize: 19,
+                onPressed: _loading || game.variant != Variant.standard
+                    ? null
+                    : () => _openReview(item),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -119,6 +119,8 @@ flutter:
     - assets/images/learn/pieces/
     - assets/images/practice/
     - assets/images/board-glyphs/
+    - assets/images/review/
+    - assets/schach/
     - assets/sounds/futuristic/
     - assets/sounds/lisp/
     - assets/sounds/nes/

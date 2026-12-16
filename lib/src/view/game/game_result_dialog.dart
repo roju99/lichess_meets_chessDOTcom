@@ -5,6 +5,7 @@ import 'package:dartchess/dartchess.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lichess_mobile/src/constants.dart';
 import 'package:lichess_mobile/src/model/analysis/analysis_controller.dart';
+import 'package:lichess_mobile/src/model/common/chess.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/model/game/game.dart';
 import 'package:lichess_mobile/src/model/game/game_controller.dart';
@@ -16,6 +17,7 @@ import 'package:lichess_mobile/src/utils/l10n_context.dart';
 import 'package:lichess_mobile/src/view/game/status_l10n.dart';
 import 'package:lichess_mobile/src/widgets/feedback.dart';
 import 'package:lichess_mobile/src/widgets/glass_modal.dart';
+import 'package:lichess_mobile/src/widgets/schach_button.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const GameResultDialog({
@@ -32,6 +34,9 @@ class const GameResultDialog({
   /// It pushes with the game screen's context: the dialog is on the root navigator, the game screen
   /// may be in a tab navigator.
   required final void Function(AnalysisOptions options) onAnalysisCallback,
+
+  /// Callback to open the game review ("Auswertung"), once the dialog is closed.
+  final void Function(BaseGame game, AnalysisOptions options)? onReviewCallback,
   super.key,
 }) extends ConsumerStatefulWidget {
   @override
@@ -108,6 +113,21 @@ class _GameResultDialogState() extends ConsumerState<GameResultDialog> {
               padding: const EdgeInsets.only(bottom: 16.0),
               child: GameResult(game: value.game),
             ),
+            // The review is the first thing offered after a game in the "Schach" design.
+            if (widget.onReviewCallback != null &&
+                value.game.finished &&
+                value.game.meta.variant == Variant.standard) ...[
+              SchachBigButton(
+                label: 'Auswertung ansehen',
+                height: 52,
+                fontSize: 20,
+                onPressed: () {
+                  Navigator.of(context).popUntil((route) => route is! PopupRoute);
+                  widget.onReviewCallback!(value.game, value.analysisOptions);
+                },
+              ),
+              const SizedBox(height: 12),
+            ],
             AnimatedCrossFade(
               duration: const Duration(milliseconds: 400),
               firstCurve: Curves.easeOutExpo,
